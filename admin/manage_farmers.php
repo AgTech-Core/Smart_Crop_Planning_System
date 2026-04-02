@@ -8,7 +8,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header('Location: ../login.php');
     exit;
 }
-
+// fix this later
 // --- Optional: Search/filter ---
 $search = trim($_GET['search'] ?? '');
 
@@ -50,6 +50,8 @@ $total = count($farmers);
 $with_profile = array_filter($farmers, fn($f) => !empty($f['farm_name']));
 $no_profile   = $total - count($with_profile);
 ?>
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

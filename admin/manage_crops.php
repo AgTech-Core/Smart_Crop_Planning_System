@@ -1,65 +1,64 @@
 <?php
 // admin/manage_crops.php
 session_start();
-require_once '../includes/db.php';
+require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-    header('Location: ../login.php');
-    exit;
+ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+     header('Location: ../login.php');
+     exit;
 }
 
 $success = '';
-$error   = '';
+$error = '';
 
 // --- Handle Add ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
-    $name        = trim($_POST['crop_name']);
-    $type        = trim($_POST['crop_type']);
-    $season      = trim($_POST['growing_season']);
-    $duration    = intval($_POST['growth_duration_days']);
-    $water       = trim($_POST['water_requirement']);
-    $soil        = trim($_POST['soil_type']);
-    $description = trim($_POST['description']);
+  $name = trim($_POST['crop_name']);
+  $season = trim($_POST['season']);
+  $description = trim($_POST['description']);
+  $temp_min = floatval($_POST['ideal_temp_min']);
+  $temp_max = floatval($_POST['ideal_temp_max']);
 
-    if ($name && $type && $season && $duration > 0) {
-        $stmt = $conn->prepare(
-            "INSERT INTO crops (crop_name, crop_type, growing_season, growth_duration_days, water_requirement, soil_type, description)
-             VALUES (?, ?, ?, ?, ?, ?, ?)"
-        );
-        $stmt->bind_param('sssisss', $name, $type, $season, $duration, $water, $soil, $description);
-        if ($stmt->execute()) {
-            $success = 'Crop "' . htmlspecialchars($name) . '" added successfully.';
-        } else {
-            $error = 'Failed to add crop. It may already exist.';
-        }
-        $stmt->close();
+  if ($name && $season) {
+    $stmt = $conn->prepare(
+      "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max)
+             VALUES (?, ?, ?, ?, ?)"
+    );
+    $stmt->bind_param('sssdd', $name, $season, $description, $temp_min, $temp_max);
+    if ($stmt->execute()) {
+      $success = 'Crop "' . htmlspecialchars($name) . '" added successfully.';
     } else {
-        $error = 'Crop name, type, season, and duration are required.';
+      $error = 'Failed to add crop. It may already exist.';
     }
+    $stmt->close();
+  } else {
+    $error = 'Crop name and season are required.';
+  }
 }
 
 // --- Handle Delete ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
-    $id = intval($_POST['crop_id']);
-    if ($id > 0) {
-        $stmt = $conn->prepare("DELETE FROM crops WHERE crop_id = ?");
-        $stmt->bind_param('i', $id);
-        $stmt->execute();
-        $stmt->close();
-        $success = 'Crop deleted.';
-    }
+  $id = intval($_POST['crop_id']);
+  if ($id > 0) {
+    $stmt = $conn->prepare("DELETE FROM crops WHERE crop_id = ?");
+    $stmt->bind_param('i', $id);
+    $stmt->execute();
+    $stmt->close();
+    $success = 'Crop deleted.';
+  }
 }
 
 // --- Fetch all crops ---
 $crops_result = $conn->query(
-    "SELECT crop_id, crop_name, crop_type, growing_season, growth_duration_days, water_requirement, soil_type, description
+  "SELECT crop_id, crop_name, season, description, ideal_temp_min, ideal_temp_max
      FROM crops ORDER BY crop_name ASC"
 );
 $crops = [];
 while ($row = $crops_result->fetch_assoc()) {
-    $crops[] = $row;
+  $crops[] = $row;
 }
+
 ?>
 <!DOCTYPE html>
 <html lang="en">

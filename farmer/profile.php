@@ -70,21 +70,29 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AgTech Core | Farmer Profile</title>
 
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
 
 <style>
+:root {
+    --sidebar-green: #90CC38;
+    --bg-light-green: #D9F791;
+    --card-header: #88B476;
+    --card-bg: #FDFFEF;
+    --active-green: #3D8C1B;
+}
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Poppins', sans-serif;
 }
 
 body {
-    background: #eaeaea;
+    background-color: var(--bg-light-green);
+    overflow: hidden;
 }
 
-/* LAYOUT */
 .container {
     display: flex;
     height: 100vh;
@@ -92,112 +100,155 @@ body {
 
 /* SIDEBAR */
 .sidebar {
-    width: 220px;
-    background: #9acd32;
-    padding: 20px;
+    width: 250px;
+    background: var(--sidebar-green);
+    padding: 40px 20px;
     display: flex;
     flex-direction: column;
 }
 
 .sidebar h2 {
-    margin-bottom: 30px;
+    color: #1a3300;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 40px;
+    padding-left: 10px;
 }
 
 .menu {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 15px;
 }
 
 .menu a {
     text-decoration: none;
-    padding: 10px;
-    border-radius: 20px;
-    background: #f4f4f4;
+    padding: 12px 20px;
+    border-radius: 25px;
+    background: #FFFFFF;
     color: #333;
     font-size: 14px;
-    text-align: center;
-    transition: all 0.3s ease;
+    font-weight: 600;
+    transition: 0.3s;
 }
 
 .menu a.active {
-    background: #2e7d32;
+    background: var(--active-green);
     color: #fff;
 }
 
-.menu a:hover {
-    background: #2e7d32;
-    color: #fff;
-    transform: translateX(6px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-}
+.menu a:hover:not(.active) {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
 
-/* MAIN */
+/* MAIN CONTENT */
 .main {
     flex: 1;
-    padding: 20px;
-    background: linear-gradient(to bottom right, #d4f5a3, #e9f8b5);
+    padding: 40px;
+    background: linear-gradient(135deg, #D9F791 0%, #E6F9B8 100%);
+    overflow-y: auto;
 }
 
-.top {
+.header-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    margin-bottom: 30px;
 }
 
-.top h1 {
-    font-size: 28px;
-    font-weight: 600;
+.header-row h1 {
+    font-size: 32px;
+    font-weight: 700;
 }
 
-/* FORM CARD STYLE */
+        .user-profile-icon {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .circle-avatar {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            border: 1px solid #ccc;
+        }
+
+/* GRID SYSTEM */
+.grid-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+}
+
 .card {
-    margin-top: 20px;
-    background: #FDFFEF;
-    padding: 25px;
-    border-radius: 12px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    background: var(--card-bg);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
 }
 
-input, select {
-    width: 100%;
-    padding: 10px;
-    margin-top: 5px;
-    margin-bottom: 15px;
-    border-radius: 8px;
-    border: 1px solid #ccc;
-}
-
-button {
-    padding: 10px 20px;
-    background: #2e7d32;
+.card-header {
+    background: var(--card-header);
     color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
+    padding: 12px 20px;
+    font-weight: 600;
+    font-size: 18px;
 }
 
-button:hover {
-    background: #256428;
+.card-body {
+    padding: 20px;
 }
 
-.message {
-    margin-top: 10px;
-    color: green;
+/* FORM ELEMENTS */
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 5px;
 }
+
+input[type="text"], select {
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.checkbox-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.checkbox-item {
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.checkbox-item input {
+    margin: 0;
+}
+
 </style>
 </head>
 
 <body>
 
 <div class="container">
-
-    <!-- SIDEBAR -->
     <div class="sidebar">
         <h2>AgTech Core</h2>
-
         <div class="menu">
-            <a href="dashboard.php">Dashboard</a>
+            <a href="#">Dashboard</a>
             <a href="#" class="active">Farmer Profile</a>
             <a href="#">Recommendations</a>
             <a href="#">Market Prices</a>
@@ -205,55 +256,100 @@ button:hover {
         </div>
     </div>
 
-    <!-- MAIN -->
     <div class="main">
-
-        <div class="top">
-            <h1>Farmer Profile</h1>
+        <div class="header-row">
+            <h1>Welcome!</h1>
+            <div class="user-profile-icon">
+                <span>User</span>
+                <div class="circle-avatar"></div>
+            </div>
         </div>
 
-        <div class="card">
-
-            <form method="POST">
-
-                <label>Farm Size (hectares)</label>
-                <input type="text" name="farm_size"
-                    value="<?php echo $profile['farm_size'] ?? ''; ?>">
-
-                <label>Soil Type</label>
+        <div class="grid-container">
+            <div class="card">
+                <div class="card-header">Farm Details</div>
+                <div class="card-body">
+                    <label>Location</label>
+                    <input type="text" placeholder="">
+                    
+                    <label>Land Area</label>
+                    <input type="text" placeholder="">
+                    
+                    <label>Soil Type</label>
                 <select name="soil_type">
-                    <option value="clay" <?= ($profile['soil_type'] ?? '') == 'clay' ? 'selected' : '' ?>>Clay</option>
-                    <option value="sandy" <?= ($profile['soil_type'] ?? '') == 'sandy' ? 'selected' : '' ?>>Sandy</option>
-                    <option value="loam" <?= ($profile['soil_type'] ?? '') == 'loam' ? 'selected' : '' ?>>Loam</option>
+                    <option value="clay" <?php echo ($profile['soil_type'] ?? '') == 'clay' ? 'selected' : ''; ?>>Clay</option>
+                    <option value="sandy" <?php echo ($profile['soil_type'] ?? '') == 'sandy' ? 'selected' : ''; ?>>Sandy</option>
+                    <option value="loam" <?php echo ($profile['soil_type'] ?? '') == 'loam' ? 'selected' : ''; ?>>Loam</option>
                 </select>
-
-                <label>Water Source</label>
+                    
+                    <label>Water Source</label>
                 <select name="water_source">
-                    <option value="irrigation" <?= ($profile['water_source'] ?? '') == 'irrigation' ? 'selected' : '' ?>>Irrigation</option>
-                    <option value="rainfall" <?= ($profile['water_source'] ?? '') == 'rainfall' ? 'selected' : '' ?>>Rainfall</option>
-                    <option value="both" <?= ($profile['water_source'] ?? '') == 'both' ? 'selected' : '' ?>>Both</option>
+                    <option value="irrigation" <?php echo ($profile['water_source'] ?? '') == 'irrigation' ? 'selected' : ''; ?>>Irrigation</option>
+                    <option value="rainfall" <?php echo ($profile['water_source'] ?? '') == 'rainfall' ? 'selected' : ''; ?>>Rainfall</option>
+                    <option value="both" <?php echo ($profile['water_source'] ?? '') == 'both' ? 'selected' : ''; ?>>Both</option>
                 </select>
+                </div>
+            </div>
 
-                <label>Region</label>
-                <input type="text" name="region"
-                    value="<?php echo $profile['region'] ?? ''; ?>">
+            <div class="card">
+                <div class="card-header">Farm Details</div>
+                <div class="card-body">
+                    <label>What crops do you currently plant?</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item"><input type="checkbox"> Rice</div>
+                        <div class="checkbox-item"><input type="checkbox"> Corn</div>
+                        <div class="checkbox-item"><input type="checkbox"> Sugarcane</div>
+                        <div class="checkbox-item"><input type="checkbox"> Potato</div>
+                        <div class="checkbox-item"><input type="checkbox"> Carrot</div>
+                        <div class="checkbox-item"><input type="checkbox"> Others</div>
+                    </div>
 
-                <label>Province</label>
-                <input type="text" name="province"
-                    value="<?php echo $profile['province'] ?? ''; ?>">
+                    <label>What crops have you tried before?</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item"><input type="checkbox"> Rice</div>
+                        <div class="checkbox-item"><input type="checkbox"> Corn</div>
+                        <div class="checkbox-item"><input type="checkbox"> Sugarcane</div>
+                        <div class="checkbox-item"><input type="checkbox"> Potato</div>
+                        <div class="checkbox-item"><input type="checkbox"> Carrot</div>
+                        <div class="checkbox-item"><input type="checkbox"> Others</div>
+                    </div>
 
-                <label>Typical Crops</label>
-                <input type="text" name="typical_crops"
-                    value="<?php echo $profile['typical_crops'] ?? ''; ?>">
+                    <label>Any crops that failed?</label>
+                    <input type="text" placeholder="">
+                </div>
+            </div>
 
-                <button type="submit">Save Profile</button>
+            <div class="card">
+                <div class="card-header">Resources</div>
+                <div class="card-body">
+                    <label>Estimated budget per season</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item"><input type="checkbox"> Low</div>
+                        <div class="checkbox-item"><input type="checkbox"> Medium</div>
+                        <div class="checkbox-item"><input type="checkbox"> High</div>
+                    </div>
+                    
+                    <label>Years of farming experience</label>
+                    <input type="text">
+                </div>
+            </div>
 
-            </form>
-
+            <div class="card">
+                <div class="card-header">Goals</div>
+                <div class="card-body">
+                    <label>Priority</label>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div class="checkbox-item"><input type="checkbox"> Maximize profit</div>
+                        <div class="checkbox-item"><input type="checkbox"> Minimize risk</div>
+                        <div class="checkbox-item"><input type="checkbox"> Both</div>
+                    </div>
+                </div>
+            </div>
         </div>
-
+        <button type="submit" style="background: var(--active-green); color: white; border: none; padding: 10px 25px; border-radius: 20px; cursor: pointer; font-weight: 600; margin-top: 10px;">
+                    Save Profile
+                </button>
     </div>
-
 </div>
 
 </body>

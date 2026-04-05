@@ -3,36 +3,111 @@ include '../includes/db_connect.php';
 session_start();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = $_POST['email'];
+    $login_input = $_POST['username'];
     $password = $_POST['password'];
 
-    // Find user
-    $sql = "SELECT * FROM users WHERE email='$email'";
-    $result = mysqli_query($conn, $sql);
+    $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");
+    $stmt->bind_param("ss", $login_input, $login_input);
+    $stmt->execute();
+    $result = $stmt->get_result();
 
-    if (mysqli_num_rows($result) > 0) {
+    if ($result && mysqli_num_rows($result) > 0) {
         $user = mysqli_fetch_assoc($result);
-
-        // Verify password
         if (password_verify($password, $user['password'])) {
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['name'] = $user['name'];
-
-            header("Location: dashboard.php");
+            $_SESSION['user_id'] = $user['user_id'];
+            $_SESSION['name']    = $user['user_name'];
+            $_SESSION['role']    = $user['role'];
+            header("Location: " . ($user['role'] === 'admin' ? '../admin/dashboard.php' : 'dashboard.php'));
             exit();
         } else {
-            echo "Invalid email or password";
+            $error = "Invalid credentials.";
         }
     } else {
-        echo "Invalid email or password";
+        $error = "Invalid username or password.";
     }
 }
 ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — SmartCrop</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/farmer.css">
+</head>
+<body class="login-page">
+    <div class="login-wrapper">
 
-<!-- Login Form -->
-<form method="POST">
-    <h2>Login</h2>
-    <input type="email" name="email" placeholder="Email" required><br><br>
-    <input type="password" name="password" placeholder="Password" required><br><br>
-    <button type="submit">Login</button>
-</form>
+        <!-- LEFT: branding panel -->
+        <div class="login-left">
+            <div class="login-logo-box">
+                <img src="../assets/images/logo.png" alt="SmartCrop" height="36"
+                     onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+                <span style="display:none;font-family:var(--font-head);font-size:22px;font-weight:700;color:#1a3300;">SmartCrop</span>
+            </div>
+
+            <div class="login-greetings">
+                Grow Smarter, Harvest Better 🌱
+            </div>
+
+           <div class="login-image-box">
+                Image/s
+            </div>
+        </div>
+
+        <!-- RIGHT: form panel -->
+        <div class="login-right">
+            <div class="login-form-container">
+                <h1 class="login-title">Log In</h1>
+
+                <?php if (isset($_GET['registered']) && $_GET['registered'] === 'success'): ?>
+                    <div id="successPopup" class="success-popup"
+                         style="background:#a6d841;color:#111;text-align:center;padding:12px;
+                                margin-bottom:20px;border-radius:4px;font-weight:600;
+                                border:1px solid #96c439;font-family:'Poppins',sans-serif;">
+                        Account successfully registered!
+                    </div>
+                    <script>
+                        setTimeout(function(){
+                            var p = document.getElementById('successPopup');
+                            if(p){ p.style.transition='opacity .5s'; p.style.opacity='0';
+                                   setTimeout(function(){ p.style.display='none'; }, 500); }
+                        }, 5000);
+                    </script>
+                <?php endif; ?>
+
+                <?php if (isset($error)): ?>
+                    <p class="text-danger login-error"><?= $error ?></p>
+                <?php endif; ?>
+
+                <form method="POST" action="">
+                    <div class="login-form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" class="light-input" required>
+                    </div>
+                    <div class="login-form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" class="light-input" required>
+                    </div>
+                    <div class="login-form-group checkbox-group">
+                        <input type="checkbox" id="remember" name="remember">
+                        <label for="remember">Remember Me</label>
+                    </div>
+
+                    <button type="submit" class="light-btn">Login</button>
+
+                    <div class="signup-link">
+                        Don't have an account? <a href="register.php">Sign up</a>
+                    </div>
+                    <div class="forgot-password">
+                        <a href="forgot_password.php">Forgot password?</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

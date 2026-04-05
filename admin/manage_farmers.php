@@ -3,10 +3,10 @@ session_start();
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
-//if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
- //   header('Location: ../login.php');
-  //  exit;
-//}
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+  header('Location: ../login.php');
+ exit;
+}
 
 $search = trim($_GET['search'] ?? '');
 

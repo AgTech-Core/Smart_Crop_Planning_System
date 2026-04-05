@@ -1,31 +1,123 @@
 <?php
 include '../includes/db_connect.php';
 
+$error = "";
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $name = $_POST['name'];
-    $email = $_POST['email'];
-    $password = $_POST['password'];
+    $username         = $_POST['username'];
+    $email            = $_POST['email'];
+    $password         = $_POST['password'];
+    $confirm_password = $_POST['confirm_password'];
+    $role             = isset($_POST['role']) ? $_POST['role'] : 'farmer';
 
-    // Hash the password
-    $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-
-    // Insert into database
-    $sql = "INSERT INTO users (name, email, password) VALUES ('$name', '$email', '$hashedPassword')";
-
-    if (mysqli_query($conn, $sql)) {
-        header("Location: login.php");
-        exit();
+    if ($password !== $confirm_password) {
+        $error = "Passwords do not match.";
     } else {
-        echo "Error: " . mysqli_error($conn);
+        $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");
+        $stmt->bind_param("ss", $email, $username);
+        $stmt->execute();
+
+        if ($stmt->get_result()->num_rows > 0) {
+            $error = "Username or Email already exists.";
+        } else {
+            $hashed = password_hash($password, PASSWORD_DEFAULT);
+            $stmt   = $conn->prepare("INSERT INTO users (user_name, email, password, role) VALUES (?, ?, ?, ?)");
+            $stmt->bind_param("ssss", $username, $email, $hashed, $role);
+
+            if ($stmt->execute()) {
+                if ($role === 'farmer') {
+                    $uid    = $stmt->insert_id;
+                    $pstmt  = $conn->prepare("INSERT INTO farmer_profiles (user_id) VALUES (?)");
+                    $pstmt->bind_param("i", $uid);
+                    $pstmt->execute();
+                }
+                header("Location: login.php?registered=success");
+                exit();
+            } else {
+                $error = "Error: " . $conn->error;
+            }
+        }
     }
 }
 ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up — SmartCrop</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/farmer.css">
+</head>
+<body class="login-page">
+    <div class="register-wrapper">
+        <div class="register-container">
 
-<!-- Registration Form -->
-<form method="POST">
-    <h2>Register</h2>
-    <input type="text" name="name" placeholder="Name" required><br><br>
-    <input type="email" name="email" placeholder="Email" required><br><br>
-    <input type="password" name="password" placeholder="Password" required><br><br>
-    <button type="submit">Register</button>
-</form>
+            <div class="register-header">
+                <a href="login.php" class="back-link" aria-label="Back to login">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/>
+                        <polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                </a>
+                <div class="register-logo-box">
+                    <img src="../assets/images/logo.png" alt="SmartCrop" height="28"
+                         onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
+                    <span style="display:none;">SmartCrop</span>
+                </div>
+            </div>
+
+            <h1 class="register-title">Sign up</h1>
+
+            <div class="register-greetings">
+                Join SmartCrop — smarter decisions for every harvest 🌾
+            </div>
+
+            <?php if (!empty($error)): ?>
+                <p class="text-danger login-error"><?= $error ?></p>
+            <?php endif; ?>
+
+            <form method="POST" action="">
+                <div class="login-form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" class="light-input" required>
+                </div>
+                <div class="login-form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" class="light-input" required>
+                </div>
+                <div class="login-form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="light-input" required>
+                </div>
+                <div class="login-form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="light-input" required>
+                </div>
+
+                <div class="login-form-group">
+                    <label>Are you?</label>
+                    <div class="role-group">
+                        <label class="role-option">
+                            <input type="radio" name="role" value="farmer" checked> A Farmer
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="role" value="admin"> An Admin
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="light-btn" style="margin-top:10px;">Submit</button>
+
+                <div class="register-login-link">
+                    Already have an account? <a href="login.php">Login</a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</body>
+</html>

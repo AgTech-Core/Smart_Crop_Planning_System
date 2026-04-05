@@ -69,7 +69,7 @@ $no_profile   = $total - count($with_profile);
 <body>
 <div class="layout">
 
-  <?php $active_page = 'farmers'; require_once '../includes/sideBar.php'; ?>
+  <?php $active_page = 'farmers'; require_once '../includes/adminSideBar.php'; ?>
 
   <main class="main">
     <div class="page-title">

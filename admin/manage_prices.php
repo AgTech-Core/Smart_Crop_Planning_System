@@ -78,7 +78,7 @@ while ($row = $prices_result->fetch_assoc()) {
 <body>
 <div class="layout">
 
-  <?php $active_page = 'prices'; require_once '../includes/sideBar.php'; ?>
+  <?php $active_page = 'prices'; require_once '../includes/adminSideBar.php'; ?>
 
   <main class="main">
     <div class="page-title">

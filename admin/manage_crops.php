@@ -76,7 +76,7 @@ while ($row = $crops_result->fetch_assoc()) {
 <body>
 <div class="layout">
 
-  <?php $active_page = 'crops'; require_once '../includes/sideBar.php'; ?>
+  <?php $active_page = 'crops'; require_once '../includes/adminSideBar.php'; ?>
 
   <main class="main">
     <div class="page-title">

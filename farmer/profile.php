@@ -8,78 +8,100 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $user_id = $_SESSION['user_id'];
-$name = isset($_SESSION['name']) ? $_SESSION['name'] : 'User'; 
+$name    = $_SESSION['name'] ?? 'User';
 $message = "";
 
 // fetch profile
 $stmt = $conn->prepare("SELECT * FROM farmer_profiles WHERE user_id = ?");
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
-$result = $stmt->get_result();
-$profile = $result->fetch_assoc();
+$profile = $stmt->get_result()->fetch_assoc();
 
-// save/update
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-    $farm_size = $_POST['farm_size'] ?? '';
-    $soil_type = $_POST['soil_type'] ?? '';
-    $water_source = $_POST['water_source'] ?? '';
-    $region = $_POST['region'] ?? '';
-    $province = $_POST['province'] ?? '';
-    $typical_crops = $_POST['typical_crops'] ?? '';
+    $farm_size        = trim($_POST['farm_size']       ?? '');
+    $soil_type        = trim($_POST['soil_type']        ?? '');
+    $water_source     = trim($_POST['water_source']     ?? '');
+    $location         = trim($_POST['location']         ?? '');
+    $current_crops    = trim($_POST['current_crops']    ?? '');
+    $past_crops       = trim($_POST['past_crops']       ?? '');
+    $failed_crops     = trim($_POST['failed_crops']     ?? '');
+    $budget_range     = trim($_POST['budget_range']     ?? '');
+    $experience_years = trim($_POST['experience_years'] ?? '');
+    $priority         = trim($_POST['priority']         ?? ''); // Ensure this isn't empty
 
     if ($profile) {
+        // UPDATE EXISTING
         $stmt = $conn->prepare("
             UPDATE farmer_profiles 
-            SET land_area_hectares=?, soil_type=?, water_source=?
-            WHERE user_id=?
-        "); // I will do minimum fields for now to match the user's placeholders
-        $stmt->bind_param("sssi",
-            $farm_size, $soil_type, $water_source, $user_id
+            SET land_area_hectares = ?, 
+                soil_type = ?, 
+                water_source = ?, 
+                location = ?, 
+                current_crops = ?, 
+                past_crops = ?, 
+                failed_crops = ?, 
+                budget_range = ?, 
+                farming_experience_years = ?, 
+                priority = ?, 
+                updated_at = NOW() 
+            WHERE user_id = ?
+        ");
+        // Types: 10 strings, 1 integer for the WHERE clause
+        $stmt->bind_param("ssssssssssi", 
+            $farm_size, $soil_type, $water_source, $location, 
+            $current_crops, $past_crops, $failed_crops, 
+            $budget_range, $experience_years, $priority, $user_id
         );
     } else {
+        // INSERT NEW
         $stmt = $conn->prepare("
             INSERT INTO farmer_profiles 
-            (user_id, land_area_hectares, soil_type, water_source)
-            VALUES (?, ?, ?, ?)
+            (user_id, land_area_hectares, soil_type, water_source, location, 
+             current_crops, past_crops, failed_crops, budget_range, 
+             farming_experience_years, priority) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
-        $stmt->bind_param("isss",
-            $user_id, $farm_size, $soil_type, $water_source
+        // Types: 1 integer (user_id), 10 strings
+        $stmt->bind_param("issssssssss", 
+            $user_id, $farm_size, $soil_type, $water_source, $location, 
+            $current_crops, $past_crops, $failed_crops, $budget_range, 
+            $experience_years, $priority
         );
     }
 
     if ($stmt->execute()) {
         $message = "Profile saved successfully!";
     } else {
-        $message = "Error saving profile.";
+        $message = "Database Error: " . $stmt->error;
     }
-
     // refresh
     $stmt = $conn->prepare("SELECT * FROM farmer_profiles WHERE user_id = ?");
     $stmt->bind_param("i", $user_id);
     $stmt->execute();
     $profile = $stmt->get_result()->fetch_assoc();
 }
-?>
 
+function isChecked($field, $value) {
+    if (empty($field)) return '';
+    return in_array($value, array_map('trim', explode(',', $field))) ? 'checked' : '';
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AgTech Core | Farmer Profile</title>
-
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/farmer.css">
 <style>
-/* FORM ELEMENTS LOCAL STYLES ONLY */
 label {
     display: block;
     font-size: 13px;
     font-weight: 600;
     margin-bottom: 5px;
 }
-
 input[type="text"], select {
     width: 100%;
     padding: 8px 12px;
@@ -88,35 +110,17 @@ input[type="text"], select {
     border-radius: 10px;
     background: #fff;
 }
-
-.checkbox-group {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.2fr;
-    gap: 8px;
-    margin-bottom: 15px;
-}
-
-.checkbox-item {
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.checkbox-item input {
-    margin: 0;
-}
+.success-msg { color: green; font-weight: 600; margin-bottom: 10px; }
+.error-msg   { color: red;   font-weight: 600; margin-bottom: 10px; }
 </style>
 </head>
-
 <body class="farmer-panel">
-
 <div class="layout-container">
 
     <?php $active_page = 'profile'; require_once '../includes/farmerSideBar.php'; ?>
 
     <main class="main-content">
-     <header class="header-row">
+        <header class="header-row">
             <h1>Profile</h1>
             <div class="user-profile-icon">
                 <span><?= htmlspecialchars($name) ?></span>
@@ -124,94 +128,122 @@ input[type="text"], select {
             </div>
         </header>
 
+        <?php if ($message): ?>
+            <p class="<?= str_contains($message, 'success') ? 'success-msg' : 'error-msg' ?>">
+                <?= htmlspecialchars($message) ?>
+            </p>
+        <?php endif; ?>
+
         <form method="POST">
         <div class="grid-container">
+
+            <!-- CARD 1: Farm Details -->
             <div class="dashboard-card">
                 <div class="dashboard-card-header">Farm Details</div>
                 <div class="dashboard-card-body">
+
                     <label>Location</label>
-                    <input type="text" placeholder="">
-                    
-                    <label>Land Area</label>
-                    <input type="text" placeholder="">
-                    
+                    <input type="text" name="location"
+                           value="<?= htmlspecialchars($profile['location'] ?? '') ?>"
+                           placeholder="e.g. Batangas, Calabarzon">
+
+                    <label>Land Area (hectares)</label>
+                    <input type="text" name="farm_size"
+                           value="<?= htmlspecialchars($profile['land_area_hectares'] ?? '') ?>"
+                           placeholder="e.g. 2.5">
+
                     <label>Soil Type</label>
                     <select name="soil_type">
-                        <option value="clay" <?php echo ($profile['soil_type'] ?? '') == 'clay' ? 'selected' : ''; ?>>Clay</option>
-                        <option value="sandy" <?php echo ($profile['soil_type'] ?? '') == 'sandy' ? 'selected' : ''; ?>>Sandy</option>
-                        <option value="loam" <?php echo ($profile['soil_type'] ?? '') == 'loam' ? 'selected' : ''; ?>>Loam</option>
+                        <option value="">-- Select --</option>
+                        <?php foreach (['clay'=>'Clay','sandy'=>'Sandy','loam'=>'Loam'] as $val=>$lbl): ?>
+                            <option value="<?= $val ?>" <?= (strtolower($profile['soil_type'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php endforeach; ?>
                     </select>
-                    
+
                     <label>Water Source</label>
                     <select name="water_source">
-                        <option value="irrigation" <?php echo ($profile['water_source'] ?? '') == 'irrigation' ? 'selected' : ''; ?>>Irrigation</option>
-                        <option value="rainfall" <?php echo ($profile['water_source'] ?? '') == 'rainfall' ? 'selected' : ''; ?>>Rainfall</option>
-                        <option value="both" <?php echo ($profile['water_source'] ?? '') == 'both' ? 'selected' : ''; ?>>Both</option>
+                        <option value="">-- Select --</option>
+                        <?php foreach (['irrigation'=>'Irrigation','rainfall'=>'Rainfall','both'=>'Both'] as $val=>$lbl): ?>
+                            <option value="<?= $val ?>" <?= (strtolower($profile['water_source'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php endforeach; ?>
                     </select>
+
                 </div>
             </div>
 
+            <!-- CARD 2: Crop History -->
             <div class="dashboard-card">
-                <div class="dashboard-card-header">Farm Details</div>
+                <div class="dashboard-card-header">Crop History</div>
                 <div class="dashboard-card-body">
-                    <label>What crops do you currently plant?</label>
-                    <div class="checkbox-group">
-                        <div class="checkbox-item"><input type="checkbox"> Rice</div>
-                        <div class="checkbox-item"><input type="checkbox"> Corn</div>
-                        <div class="checkbox-item"><input type="checkbox"> Sugarcane</div>
-                        <div class="checkbox-item"><input type="checkbox"> Potato</div>
-                        <div class="checkbox-item"><input type="checkbox"> Carrot</div>
-                        <div class="checkbox-item"><input type="checkbox"> Others</div>
-                    </div>
 
-                    <label>What crops have you tried before?</label>
-                    <div class="checkbox-group">
-                        <div class="checkbox-item"><input type="checkbox"> Rice</div>
-                        <div class="checkbox-item"><input type="checkbox"> Corn</div>
-                        <div class="checkbox-item"><input type="checkbox"> Sugarcane</div>
-                        <div class="checkbox-item"><input type="checkbox"> Potato</div>
-                        <div class="checkbox-item"><input type="checkbox"> Carrot</div>
-                        <div class="checkbox-item"><input type="checkbox"> Others</div>
-                    </div>
+                    <label>What crop do you currently plant?</label>
+                    <select name="current_crops">
+                        <option value="">-- Select one --</option>
+                        <?php foreach (['rice'=>'Rice','corn'=>'Corn','sugarcane'=>'Sugarcane','potato'=>'Potato','carrot'=>'Carrot','others'=>'Others'] as $val=>$lbl): ?>
+                            <option value="<?= $val ?>" <?= (strtolower($profile['current_crops'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php endforeach; ?>
+                    </select>
+
+                    <label>What crop have you tried before?</label>
+                    <select name="past_crops">
+                        <option value="">-- Select one --</option>
+                        <?php foreach (['rice'=>'Rice','corn'=>'Corn','sugarcane'=>'Sugarcane','potato'=>'Potato','carrot'=>'Carrot','others'=>'Others'] as $val=>$lbl): ?>
+                            <option value="<?= $val ?>" <?= (strtolower($profile['past_crops'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php endforeach; ?>
+                    </select>
 
                     <label>Any crops that failed?</label>
-                    <input type="text" placeholder="">
+                    <input type="text" name="failed_crops"
+                           value="<?= htmlspecialchars($profile['failed_crops'] ?? '') ?>"
+                           placeholder="e.g. corn">
+
                 </div>
             </div>
 
+            <!-- CARD 3: Resources -->
             <div class="dashboard-card">
                 <div class="dashboard-card-header">Resources</div>
                 <div class="dashboard-card-body">
+
                     <label>Estimated budget per season</label>
-                    <div class="checkbox-group">
-                        <div class="checkbox-item"><input type="checkbox"> Low</div>
-                        <div class="checkbox-item"><input type="checkbox"> Medium</div>
-                        <div class="checkbox-item"><input type="checkbox"> High</div>
-                    </div>
-                    
+                    <select name="budget_range">
+                        <option value="">-- Select --</option>
+                        <?php foreach (['low'=>'Low','medium'=>'Medium','high'=>'High'] as $val=>$lbl): ?>
+                            <option value="<?= $val ?>" <?= (strtolower($profile['budget_range'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php endforeach; ?>
+                    </select>
+
                     <label>Years of farming experience</label>
-                    <input type="text">
+                    <input type="text" name="experience_years"
+                           value="<?= htmlspecialchars($profile['farming_experience_years'] ?? '') ?>"
+                           placeholder="e.g. 5">
+
                 </div>
             </div>
 
+            <!-- CARD 4: Goals -->
             <div class="dashboard-card">
                 <div class="dashboard-card-header">Goals</div>
                 <div class="dashboard-card-body">
+
                     <label>Priority</label>
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <div class="checkbox-item"><input type="checkbox"> Maximize profit</div>
-                        <div class="checkbox-item"><input type="checkbox"> Minimize risk</div>
-                        <div class="checkbox-item"><input type="checkbox"> Both</div>
-                    </div>
+                    <select name="priority">
+                        <option value="">-- Select --</option>
+                        <?php foreach (['maximize profit'=>'Maximize profit','minimize risk'=>'Minimize risk','both'=>'Both'] as $val=>$lbl): ?>
+                            <option value="<?= $val ?>" <?= (strtolower($profile['priority'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php endforeach; ?>
+                    </select>
+
                 </div>
             </div>
+
         </div>
+
         <button type="submit" style="background: var(--active-green); color: white; border: none; padding: 10px 25px; border-radius: 20px; cursor: pointer; font-weight: 600; margin-top: 10px;">
-                    Save Profile
-                </button>
+            Save Profile
+        </button>
         </form>
     </main>
 </div>
-
 </body>
 </html>

@@ -7,29 +7,39 @@
 /* ── 1. Layout ────────────────────────────────────────────── */
 .layout {
     display: flex;
-    min-height: 100vh;
     background-color: #f5f7f5;
+    margin-left: 220px;
 }
 
 .main {
     flex: 1;
     padding: 40px;
-    overflow-y: auto;
     background-color: #f5f7f5;
+    min-height: calc(100vh - 120px);
 }
 
 
 /* ── 2. Sidebar ───────────────────────────────────────────── */
 .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100vh;
+    z-index: 1000;
     width: 220px;
-    min-height: 100vh;
     background: #ffffff;
     border-right: 1px solid #e0e0e0;
     padding: 28px 0;
-    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+body.admin-panel .top-bar,
+body.admin-panel .site-footer {
+    width: calc(100% - 220px);
+    margin-left: 220px;
 }
 
 .sidebar-logo {

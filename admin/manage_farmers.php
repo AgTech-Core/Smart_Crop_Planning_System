@@ -1,10 +1,10 @@
 <?php
-session_start();
+require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-  header('Location: ../login.php');
+  header('Location: ../farmer/login.php');
  exit;
 }
 
@@ -55,18 +55,6 @@ $total        = count($farmers);
 $with_profile = array_filter($farmers, fn($f) => !empty($f['profile_id']));
 $no_profile   = $total - count($with_profile);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manage Farmers — SmartCrop Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="../assets/css/admin.css">
-</head>
-<body>
 <div class="layout">
 
   <?php $active_page = 'farmers'; require_once '../includes/adminSideBar.php'; ?>
@@ -244,5 +232,4 @@ $no_profile   = $total - count($with_profile);
     if (btn) btn.textContent = row.classList.contains('open') ? 'Close ▴' : 'View ▾';
   }
 </script>
-</body>
-</html>
+<?php require_once '../includes/footer.php'; ?>

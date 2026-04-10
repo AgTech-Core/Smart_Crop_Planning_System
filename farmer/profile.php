@@ -1,6 +1,6 @@
 <?php
+require_once '../includes/header.php';
 include '../includes/db_connect.php';
-session_start();
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../farmer/login.php");
@@ -87,14 +87,6 @@ function isChecked($field, $value) {
     return in_array($value, array_map('trim', explode(',', $field))) ? 'checked' : '';
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AgTech Core | Farmer Profile</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/farmer.css">
 <style>
 label {
     display: block;
@@ -113,8 +105,7 @@ input[type="text"], select {
 .success-msg { color: green; font-weight: 600; margin-bottom: 10px; }
 .error-msg   { color: red;   font-weight: 600; margin-bottom: 10px; }
 </style>
-</head>
-<body class="farmer-panel">
+<div class="farmer-panel">
 <div class="layout-container">
 
     <?php $active_page = 'profile'; require_once '../includes/farmerSideBar.php'; ?>
@@ -122,10 +113,7 @@ input[type="text"], select {
     <main class="main-content">
         <header class="header-row">
             <h1>Profile</h1>
-            <div class="user-profile-icon">
-                <span><?= htmlspecialchars($name) ?></span>
-                <div class="circle-avatar"></div>
-            </div>
+
         </header>
 
         <?php if ($message): ?>
@@ -245,5 +233,5 @@ input[type="text"], select {
         </form>
     </main>
 </div>
-</body>
-</html>
+</div>
+<?php require_once '../includes/footer.php'; ?>

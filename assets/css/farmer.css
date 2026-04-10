@@ -296,22 +296,33 @@ body.login-page * {
 
 body.farmer-panel {
     background-color: var(--bg-light-green);
-    overflow: hidden;
     font-family: 'Poppins', sans-serif;
     margin: 0;
 }
 
 .layout-container {
     display: flex;
-    height: 100vh;
+    margin-left: 250px;
 }
 
 .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100vh;
+    z-index: 1000;
     width: 250px;
     background: var(--sidebar-green);
     padding: 40px 20px;
     display: flex;
     flex-direction: column;
+}
+
+body.farmer-panel .top-bar,
+body.farmer-panel .site-footer {
+    width: calc(100% - 250px);
+    margin-left: 250px;
 }
 
 .sidebar h2 {
@@ -354,7 +365,7 @@ body.farmer-panel {
     flex: 1;
     padding: 40px;
     background: linear-gradient(135deg, #D9F791 0%, #E6F9B8 100%);
-    overflow-y: auto;
+    min-height: calc(100vh - 120px);
 }
 
 .header-row {
@@ -371,21 +382,7 @@ body.farmer-panel {
     margin: 0;
 }
 
-.user-profile-icon {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 14px;
-    font-weight: 500;
-}
 
-.circle-avatar {
-    width: 40px;
-    height: 40px;
-    background: white;
-    border-radius: 50%;
-    border: 1px solid #ccc;
-}
 
 .grid-container {
     display: grid;

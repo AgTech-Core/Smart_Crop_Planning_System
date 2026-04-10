@@ -1,29 +1,34 @@
 <?php
 include '../includes/db_connect.php';
+include '../includes/validate.php';
 session_start();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $login_input = $_POST['username'];
-    $password = $_POST['password'];
+    $login_input = sanitize_input($_POST['username']);
+    $password    = $_POST['password']; // not sanitized — password_verify needs the raw value
 
-    $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");
-    $stmt->bind_param("ss", $login_input, $login_input);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    $error = validate_login_input($login_input);
 
-    if ($result && mysqli_num_rows($result) > 0) {
-        $user = mysqli_fetch_assoc($result);
-        if (password_verify($password, $user['password'])) {
-            $_SESSION['user_id'] = $user['user_id'];
-            $_SESSION['name']    = $user['user_name'];
-            $_SESSION['role']    = $user['role'];
-            header("Location: " . ($user['role'] === 'admin' ? '../admin/dashboard.php' : 'dashboard.php'));
-            exit();
+    if (!$error) {
+        $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");
+        $stmt->bind_param("ss", $login_input, $login_input);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        if ($result && mysqli_num_rows($result) > 0) {
+            $user = mysqli_fetch_assoc($result);
+            if (password_verify($password, $user['password'])) {
+                $_SESSION['user_id'] = $user['user_id'];
+                $_SESSION['name']    = $user['user_name'];
+                $_SESSION['role']    = $user['role'];
+                header("Location: " . ($user['role'] === 'admin' ? '../admin/dashboard.php' : 'dashboard.php'));
+                exit();
+            } else {
+                $error = "Invalid credentials.";
+            }
         } else {
-            $error = "Invalid credentials.";
+            $error = "Invalid username or password.";
         }
-    } else {
-        $error = "Invalid username or password.";
     }
 }
 ?>

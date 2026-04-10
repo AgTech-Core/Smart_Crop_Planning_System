@@ -1,18 +1,23 @@
 <?php
 include '../includes/db_connect.php';
+include '../includes/validate.php';
 
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username         = $_POST['username'];
-    $email            = $_POST['email'];
-    $password         = $_POST['password'];
-    $confirm_password = $_POST['confirm_password'];
-    $role             = isset($_POST['role']) ? $_POST['role'] : 'farmer';
+    $username         = sanitize_input($_POST['username']);
+    $email            = sanitize_input($_POST['email']);
+    $password         = $_POST['password'];         // raw — needed for hashing
+    $confirm_password = $_POST['confirm_password']; // raw — needed for comparison
+    $role             = isset($_POST['role']) ? sanitize_input($_POST['role']) : 'farmer';
 
-    if ($password !== $confirm_password) {
-        $error = "Passwords do not match.";
-    } else {
+    // Run all validations; stop at the first error
+    $error = validate_username($username)
+          ?? validate_email($email)
+          ?? validate_password($password)
+          ?? validate_passwords_match($password, $confirm_password);
+
+    if (!$error) {
         $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");
         $stmt->bind_param("ss", $email, $username);
         $stmt->execute();

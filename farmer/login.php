@@ -1,9 +1,9 @@
 <?php
-include '../includes/db_connect.php';
 include '../includes/validate.php';
 session_start();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    include '../includes/db_connect.php';
     $login_input = sanitize_input($_POST['username']);
     $password    = $_POST['password']; // not sanitized — password_verify needs the raw value
 

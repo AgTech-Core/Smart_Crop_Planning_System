@@ -7,10 +7,12 @@
 
 /**
  * Sanitize a raw input string.
- * Trims whitespace, strips magic quotes, escapes HTML special chars.
+ * Trims whitespace and strips magic quotes.
+ * NOTE: Do NOT apply htmlspecialchars here — that must only be used when
+ * outputting data to HTML, not before storing it in the database.
  */
 function sanitize_input(string $data): string {
-    return htmlspecialchars(stripslashes(trim($data)));
+    return stripslashes(trim($data));
 }
 
 /**

@@ -1,10 +1,10 @@
 <?php
-include '../includes/db_connect.php';
 include '../includes/validate.php';
 
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    include '../includes/db_connect.php';
     $username         = sanitize_input($_POST['username']);
     $email            = sanitize_input($_POST['email']);
     $password         = $_POST['password'];         // raw — needed for hashing
@@ -12,10 +12,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $role             = isset($_POST['role']) ? sanitize_input($_POST['role']) : 'farmer';
 
     // Run all validations; stop at the first error
-    $error = validate_username($username)
-          ?? validate_email($email)
-          ?? validate_password($password)
-          ?? validate_passwords_match($password, $confirm_password);
+    $error = "";
+    if (($err = validate_username($username)) !== null)             $error = $err;
+    elseif (($err = validate_email($email)) !== null)               $error = $err;
+    elseif (($err = validate_password($password)) !== null)         $error = $err;
+    elseif (($err = validate_passwords_match($password, $confirm_password)) !== null) $error = $err;
 
     if (!$error) {
         $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");

@@ -1,11 +1,11 @@
 <?php
 // admin/dashboard.php
-session_start();
+require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-    header('Location: ../login.php');
+    header('Location: ../farmer/login.php');
     exit;
 }
 
@@ -41,19 +41,7 @@ $price_result = $conn->query("
 ");
 $latest_price = $price_result->fetch_assoc();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard — SmartCrop Admin</title>
-  <meta name="description" content="SmartCrop Admin Dashboard — overview of farmers, crops, and market prices.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="../assets/css/admin.css">
-</head>
-<body>
+
 <div class="layout">
 
   <?php $active_page = 'dashboard'; require_once '../includes/adminSideBar.php'; ?>
@@ -141,5 +129,4 @@ $latest_price = $price_result->fetch_assoc();
 
   </main>
 </div>
-</body>
-</html>
+<?php require_once '../includes/footer.php'; ?>

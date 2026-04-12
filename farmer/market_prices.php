@@ -1,6 +1,10 @@
 <?php
+<<<<<<< HEAD
+=======
+// farmer/market_prices.php
+require_once '../includes/header.php';
+>>>>>>> d9035f0e39bee497d871892867e73f90482157c9
 include '../includes/db_connect.php';
-session_start();
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../farmer/login.php");
@@ -16,6 +20,7 @@ if (!$result) {
     $result = null;
 }
 ?>
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -26,15 +31,16 @@ if (!$result) {
     <link rel="stylesheet" href="../assets/css/farmer.css">
 </head>
 <body class="farmer-panel">
+=======
+<div class="farmer-panel">
+
+>>>>>>> d9035f0e39bee497d871892867e73f90482157c9
 <div class="layout-container">
     <?php $active_page = 'market_prices'; require_once '../includes/farmerSideBar.php'; ?>
     <main class="main-content">
         <header class="header-row">
             <h1>Market Prices</h1>
-            <div class="user-profile-icon">
-                <span><?= htmlspecialchars($name) ?></span>
-                <div class="circle-avatar"></div>
-            </div>
+
         </header>
         <section class="grid-container">
             <div class="dashboard-card" style="padding: 20px; grid-column: span 2;">
@@ -65,5 +71,11 @@ if (!$result) {
         </section>
     </main>
 </div>
+<<<<<<< HEAD
 </body>
 </html>
+=======
+
+</div>
+<?php require_once '../includes/footer.php'; ?>
+>>>>>>> d9035f0e39bee497d871892867e73f90482157c9

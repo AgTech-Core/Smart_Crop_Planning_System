@@ -86,8 +86,8 @@ html {
 }
 
 body {
-    background-color: #ffffff !important;
-    color: #1a1a1a !important;
+    background-color: #ffffff;
+    color: #1a1a1a;
     font-family: var(--font-body);
     font-size: var(--text-base);
     font-weight: var(--weight-normal);
@@ -141,7 +141,7 @@ h4,
 h5,
 h6 {
     font-family: var(--font-head);
-    color: #1a1a1a !important;
+    color: #1a1a1a;
     line-height: var(--leading-tight);
 }
 
@@ -394,8 +394,8 @@ strong {
 
 /* ── 7. Login / Register ──────────────────────────────────── */
 body.login-page {
-    background-color: #ffffff !important;
-    color: #111111 !important;
+    background-color: #ffffff;
+    color: #111111;
     margin: 0;
     font-family: 'Poppins', sans-serif;
 }

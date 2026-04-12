@@ -84,7 +84,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <?php endif; ?>
 
                 <?php if (isset($error)): ?>
-                    <p class="text-danger login-error"><?= $error ?></p>
+                    <div id="errorPopup" style="background:#ff4c4c;color:#fff;text-align:center;padding:12px;margin-bottom:20px;border-radius:4px;font-weight:600;font-family:'Poppins',sans-serif;box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        ⚠️ <?= htmlspecialchars($error) ?>
+                    </div>
+                    <script>
+                        setTimeout(function(){
+                            var p = document.getElementById('errorPopup');
+                            if(p){ 
+                                p.style.transition='opacity 0.5s ease'; 
+                                p.style.opacity='0';
+                                setTimeout(function(){ p.style.display='none'; }, 500); 
+                            }
+                        }, 5000);
+                    </script>
                 <?php endif; ?>
 
                 <form method="POST" action="">

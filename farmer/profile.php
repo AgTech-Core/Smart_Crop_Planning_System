@@ -105,7 +105,7 @@ input[type="text"], select {
 .success-msg { color: green; font-weight: 600; margin-bottom: 10px; }
 .error-msg   { color: red;   font-weight: 600; margin-bottom: 10px; }
 </style>
-<div class="farmer-panel">
+
 <div class="layout-container">
 
     <?php $active_page = 'profile'; require_once '../includes/farmerSideBar.php'; ?>
@@ -232,6 +232,5 @@ input[type="text"], select {
         </button>
         </form>
     </main>
-</div>
 </div>
 <?php require_once '../includes/footer.php'; ?>

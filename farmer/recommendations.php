@@ -1,46 +1,74 @@
 <?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 include "../includes/db_connect.php";
 include "../api/crop_recommend.php";
 
+// TEMPORARY (for testing if session not working)
 if (!isset($_SESSION['user_id'])) {
-    header("Location: ../login.php");
-    exit();
+    $_SESSION['user_id'] = 1;
 }
 
-include "../includes/header.php";
+$user_id = $_SESSION['user_id'];
 ?>
 
-<h2>Crop Recommendation</h2>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crop Recommendation</title>
+</head>
+<body>
 
+<h1>🌾 Crop Recommendation</h1>
+
+<h3>Current Conditions</h3>
 <p><strong>Soil:</strong> <?php echo $soil; ?></p>
 <p><strong>Water:</strong> <?php echo $water; ?></p>
-<p><strong>Weather:</strong> <?php echo $weather; ?></p>
-<p><strong>Season:</strong> <?php echo $season; ?></p>
+<p><strong>Weather:</strong> <?php echo $recommendation['weather']; ?></p>
+<p><strong>Season:</strong> <?php echo $recommendation['season']; ?></p>
 
-<h3>Top Recommendation:</h3>
-<p><?php echo $top; ?></p>
+<hr>
 
-<h3>Alternative Crops:</h3>
+<h2>🌟 Top Recommendation</h2>
+<p><strong><?php echo $recommendation['top']; ?></strong></p>
+
+<hr>
+
+<h3>🌱 Alternative Crops</h3>
 <ul>
-<?php
-foreach ($rec['alternatives'] as $alt) {
-    echo "<li>$alt</li>";
+<?php 
+if (!empty($recommendation['alternatives'])) {
+    foreach ($recommendation['alternatives'] as $alt) {
+        echo "<li>$alt</li>";
+    }
+} else {
+    echo "<li>No alternative crops available</li>";
 }
 ?>
 </ul>
 
-<h3>History:</h3>
-<?php
-$query = "SELECT * FROM crop_history WHERE farmer_id = '$user_id' ORDER BY date_generated DESC LIMIT 5";
-$result = mysqli_query($conn, $query);
+<hr>
 
-while ($row = mysqli_fetch_assoc($result)) {
-    echo "<p>{$row['recommended_crop']} - {$row['date_generated']}</p>";
+<h3>📜 Recommendation History</h3>
+
+<?php
+$result = mysqli_query($conn, "
+SELECT * FROM crop_history 
+WHERE farmer_id = '$user_id'
+ORDER BY date_generated DESC
+LIMIT 5
+");
+
+if ($result && mysqli_num_rows($result) > 0) {
+    while ($row = mysqli_fetch_assoc($result)) {
+        echo "<p>".$row['recommended_crop']." - ".$row['date_generated']."</p>";
+    }
+} else {
+    echo "<p>No history yet</p>";
 }
 ?>
 
-<?php include "../includes/footer.php"; ?>
+</body>
+</html>

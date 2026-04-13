@@ -16,54 +16,49 @@ if (!$result) {
     $result = null;
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AgTech Core | Market Prices</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/farmer.css">
-</head>
-<body class="farmer-panel">
+<?php require_once '../includes/header.php'; ?>
+
 <div class="layout-container">
     <?php $active_page = 'market_prices'; require_once '../includes/farmerSideBar.php'; ?>
     <main class="main-content">
         <header class="header-row">
             <h1>Market Prices</h1>
-            <div class="user-profile-icon">
-                <span><?= htmlspecialchars($name) ?></span>
-                <div class="circle-avatar"></div>
-            </div>
         </header>
+
         <section class="grid-container">
-            <div class="dashboard-card" style="padding: 20px; grid-column: span 2;">
-                <h3>💰 Current Market Prices</h3>
-                <table style="width:100%; border-collapse:collapse; margin-top:15px;">
-                    <tr style="background-color:#4a7c59; color:white;">
-                        <th style="padding:10px; text-align:left;">Crop</th>
-                        <th style="padding:10px; text-align:left;">Price</th>
-                        <th style="padding:10px; text-align:left;">Unit</th>
-                        <th style="padding:10px; text-align:left;">Date Updated</th>
-                    </tr>
-                    <?php
-                    if ($result && mysqli_num_rows($result) > 0) {
-                        while ($row = mysqli_fetch_assoc($result)) {
-                            echo "<tr style='border-bottom:1px solid #ccc;'>
-                                <td style='padding:10px;'>{$row['crop_name']}</td>
-                                <td style='padding:10px;'>₱{$row['price']}</td>
-                                <td style='padding:10px;'>{$row['unit']}</td>
-                                <td style='padding:10px;'>{$row['date_updated']}</td>
-                            </tr>";
-                        }
-                    } else {
-                        echo "<tr><td colspan='4' style='padding:10px; text-align:center;'>No market prices available yet</td></tr>";
-                    }
-                    ?>
-                </table>
+            <div class="dashboard-card" style="grid-column: 1 / -1;">
+                <div class="dashboard-card-header">💰 Current Market Prices</div>
+                <div class="dashboard-card-body">
+                    <table style="width:100%; border-collapse:collapse; margin-top:5px;">
+                        <thead>
+                            <tr style="background-color:#4a7c59; color:white;">
+                                <th style="padding:12px 10px; text-align:left;">Crop</th>
+                                <th style="padding:12px 10px; text-align:left;">Price</th>
+                                <th style="padding:12px 10px; text-align:left;">Unit</th>
+                                <th style="padding:12px 10px; text-align:left;">Date Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            if ($result && mysqli_num_rows($result) > 0) {
+                                while ($row = mysqli_fetch_assoc($result)) {
+                                    echo "<tr style='border-bottom:1px solid #eee;'>
+                                        <td style='padding:12px 10px;'>{$row['crop_name']}</td>
+                                        <td style='padding:12px 10px; font-weight: 600; color: #2e7d32;'>₱" . number_format($row['price'], 2) . "</td>
+                                        <td style='padding:12px 10px;'>{$row['unit']}</td>
+                                        <td style='padding:12px 10px; color: #666; font-size: 0.9em;'>{$row['date_updated']}</td>
+                                    </tr>";
+                                }
+                            } else {
+                                echo "<tr><td colspan='4' style='padding:20px; text-align:center;'>No market prices available yet</td></tr>";
+                            }
+                            ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
     </main>
 </div>
-</body>
-</html>
+
+<?php require_once '../includes/footer.php'; ?>

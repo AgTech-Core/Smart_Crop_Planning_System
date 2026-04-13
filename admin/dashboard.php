@@ -5,8 +5,8 @@ require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-    header('Location: ../farmer/login.php');
-    exit;
+   header('Location: ../farmer/login.php');
+   exit;
 }
 
 // --- Fetch farmers list (limited preview) ---
@@ -122,6 +122,13 @@ $latest_price = $price_result->fetch_assoc();
           <?php else: ?>
             <div class="empty-state">No price entries yet.</div>
           <?php endif; ?>
+        </div>
+
+        <!-- Calendar Quick Link -->
+        <div class="card" id="preview-card-calendar">
+          <div class="card-title" style="font-size: 20px; color: var(--text); font-weight: bold; text-transform: none; letter-spacing: normal; margin-bottom: 20px;">Planting Calendar</div>
+          <p style="font-size: 14px; margin-bottom: 16px; color: var(--muted);">Manage the ideal and possible planting seasons for different crops.</p>
+          <a href="manage_calendar.php" class="btn btn-primary" style="width: 100%; text-align: center;">Manage Calendar →</a>
         </div>
 
       </div><!-- /.dash-right -->

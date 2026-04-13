@@ -1,15 +1,48 @@
 <?php
-// includes/farmerSideBar.php
-$active_page = $active_page ?? '';
+// Ensure active_page is set
+$active_page = isset($active_page) ? $active_page : '';
 ?>
-<aside class="sidebar">
-    <h2>AgTech Core</h2>
-    <nav class="menu">
-        <a href="dashboard.php" class="<?= $active_page === 'dashboard' ? 'active' : '' ?>">Dashboard</a>
-        <a href="profile.php" class="<?= $active_page === 'profile' ? 'active' : '' ?>">Farmer Profile</a>
-        <a href="recommendations.php" class="<?= $active_page === 'recommendations' ? 'active' : '' ?>">Recommendations</a>
-        <a href="market_prices.php" class="<?= $active_page === 'market_prices' ? 'active' : '' ?>">Market Prices</a>
-        <a href="planting_calendar.php" class="<?= $active_page === 'planting_calendar' ? 'active' : '' ?>">Planting Calendar</a>
-        <a href="logout.php" style="margin-top: 50px;">Logout</a>
+
+<aside class="sidebar-nav">
+    <div class="sidebar-header">
+        <a href="../farmer/dashboard.php" class="logo-link">
+            <span class="logo-icon">🌾</span>
+            <span class="logo-text">SmartCrop</span>
+        </a>
+    </div>
+    
+    <nav class="sidebar-menu">
+        <a href="../farmer/dashboard.php" class="nav-item <?php echo $active_page == 'dashboard' ? 'active' : ''; ?>">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Dashboard</span>
+        </a>
+        
+        <a href="../farmer/profile.php" class="nav-item <?php echo $active_page == 'profile' ? 'active' : ''; ?>">
+            <span class="nav-icon">👤</span>
+            <span class="nav-label">Farmer Profile</span>
+        </a>
+        
+        <a href="../farmer/recommendations.php" class="nav-item <?php echo $active_page == 'recommendations' ? 'active' : ''; ?>">
+            <span class="nav-icon">🌱</span>
+            <span class="nav-label">Recommendations</span>
+        </a>
+        
+        <a href="../farmer/market_prices.php" class="nav-item <?php echo $active_page == 'market_prices' ? 'active' : ''; ?>">
+            <span class="nav-icon">📈</span>
+            <span class="nav-label">Market Prices</span>
+        </a>
+        
+        <a href="../farmer/planting_calendar.php" class="nav-item <?php echo $active_page == 'planting_calendar' ? 'active' : ''; ?>">
+            <span class="nav-icon">📅</span>
+            <span class="nav-label">Planting Calendar</span>
+        </a>
     </nav>
+    
+    <div class="sidebar-footer">
+        <a href="../farmer/logout.php" class="nav-item logout">
+            <span class="nav-icon">🚪</span>
+            <span class="nav-label">Logout</span>
+        </a>
+    </div>
 </aside>
+

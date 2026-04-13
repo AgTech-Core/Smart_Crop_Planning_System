@@ -12,7 +12,7 @@ require_once '../includes/header.php';
 $name = isset($_SESSION['name']) ? $_SESSION['name'] : 'User';
 ?>
 
-<div class="farmer-panel">
+
 <div class="layout-container">
     <?php
 $active_page = 'planting_calendar';
@@ -160,7 +160,6 @@ include '../includes/farmerSideBar.php';
         </div>
 
     </main>
-</div>
 </div>
 
 <?php require_once '../includes/footer.php'; ?>

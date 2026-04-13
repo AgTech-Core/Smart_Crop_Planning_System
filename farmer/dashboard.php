@@ -1,14 +1,30 @@
 <?php
-include '../includes/db_connect.php';
-include '../api/get_weather.php';
 session_start();
+include '../includes/db_connect.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../farmer/login.php");
     exit();
 }
 
-$name = isset($_SESSION['name']) ? $_SESSION['name'] : 'User';
+$user_id = $_SESSION['user_id'];
+$name = $_SESSION['name'] ?? 'User';
+
+// Fetch full user profile for summary card and weather API
+$profile = null;
+$loc_stmt = $conn->prepare("SELECT * FROM farmer_profiles WHERE user_id = ?");
+$loc_stmt->bind_param("i", $user_id);
+$loc_stmt->execute();
+$loc_res = $loc_stmt->get_result();
+if ($profile = $loc_res->fetch_assoc()) {
+    $current_user_location = $profile['location'];
+} else {
+    $current_user_location = "";
+}
+$loc_stmt->close();
+
+// Include weather API AFTER setting the location variable
+include '../api/get_weather.php';
 ?>
 <?php require_once '../includes/header.php'; ?>
 
@@ -21,6 +37,23 @@ $name = isset($_SESSION['name']) ? $_SESSION['name'] : 'User';
         </header>
 
         <section class="grid-container">
+            <!-- Card 0: Profile Summary -->
+            <div class="dashboard-card">
+                <div class="dashboard-card-header">👤 Farmer Profile Summary</div>
+                <div class="dashboard-card-body">
+                    <?php if ($profile): ?>
+                        <p>📍 <strong>Location:</strong> <?= htmlspecialchars($profile['location'] ?: 'Not set') ?></p>
+                        <p>🚜 <strong>Experience:</strong> <?= htmlspecialchars($profile['farming_experience_years'] ?? '0') ?> Years</p>
+                        <p>🎯 <strong>Priority:</strong> <?= ucwords(str_replace('_', ' ', $profile['priority'] ?: 'Not set')) ?></p>
+                        <p>🌱 <strong>Soil Type:</strong> <?= ucfirst($profile['soil_type'] ?: 'Unknown') ?></p>
+                        <a href="profile.php" style="color: var(--active-green); font-weight: 600; display: block; margin-top: 10px;">Edit Profile →</a>
+                    <?php else: ?>
+                        <p>Your profile is incomplete.</p>
+                        <a href="profile.php" class="btn btn-primary" style="display:inline-block; margin-top: 10px;">Complete Profile</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+
             <!-- Card 1: Live Weather -->
             <div class="dashboard-card">
                 <div class="dashboard-card-header">🌤️ Live Weather — <?php echo htmlspecialchars($region); ?></div>

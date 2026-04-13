@@ -28,7 +28,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $failed_crops     = trim($_POST['failed_crops']     ?? '');
     $budget_range     = trim($_POST['budget_range']     ?? '');
     $experience_years = trim($_POST['experience_years'] ?? '');
-    $priority         = trim($_POST['priority']         ?? ''); // Ensure this isn't empty
+    $priority         = trim($_POST['priority']         ?? '');
+
+    // Convert empty numeric strings to NULL for DB compatibility
+    $exp_years_db = ($experience_years === '') ? null : (int)$experience_years;
 
     if ($profile) {
         // UPDATE EXISTING
@@ -51,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt->bind_param("ssssssssssi", 
             $farm_size, $soil_type, $water_source, $location, 
             $current_crops, $past_crops, $failed_crops, 
-            $budget_range, $experience_years, $priority, $user_id
+            $budget_range, $exp_years_db, $priority, $user_id
         );
     } else {
         // INSERT NEW
@@ -65,8 +68,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // Types: 1 integer (user_id), 10 strings
         $stmt->bind_param("issssssssss", 
             $user_id, $farm_size, $soil_type, $water_source, $location, 
-            $current_crops, $past_crops, $failed_crops, $budget_range, 
-            $experience_years, $priority
+            $current_crops, $past_crops, $failed_crops, 
+            $budget_range, $exp_years_db, $priority
         );
     }
 
@@ -151,7 +154,7 @@ input[type="text"], select {
                     <label>Water Source</label>
                     <select name="water_source">
                         <option value="">-- Select --</option>
-                        <?php foreach (['irrigation'=>'Irrigation','rainfall'=>'Rainfall','both'=>'Both'] as $val=>$lbl): ?>
+                        <?php foreach (['irrigation'=>'Irrigation','rain'=>'Rainfall','both'=>'Both'] as $val=>$lbl): ?>
                             <option value="<?= $val ?>" <?= (strtolower($profile['water_source'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -217,7 +220,7 @@ input[type="text"], select {
                     <label>Priority</label>
                     <select name="priority">
                         <option value="">-- Select --</option>
-                        <?php foreach (['maximize profit'=>'Maximize profit','minimize risk'=>'Minimize risk','both'=>'Both'] as $val=>$lbl): ?>
+                        <?php foreach (['maximize_profit'=>'Maximize profit','minimize_risk'=>'Minimize risk','both'=>'Both'] as $val=>$lbl): ?>
                             <option value="<?= $val ?>" <?= (strtolower($profile['priority'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
                         <?php endforeach; ?>
                     </select>

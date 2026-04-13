@@ -63,8 +63,12 @@ include '../includes/farmerSideBar.php';
             $farmer_query->close();
         }
 
-        // Fetch planting calendar data
-        $calendar_query = "SELECT crop_name, best_month_start, best_month_end FROM calendar ORDER BY crop_name";
+        // Fetch planting calendar data with normalized months
+        $calendar_query = "SELECT c.crop_name, 
+                           (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'best') as best_month_start,
+                           (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'possible') as best_month_end
+                           FROM calendar c 
+                           ORDER BY c.crop_name";
         $calendar_result = $conn->query($calendar_query);
 
         $current_month = (int)date('n');

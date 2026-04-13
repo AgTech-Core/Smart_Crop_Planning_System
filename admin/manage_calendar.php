@@ -21,11 +21,11 @@ $months_list = [
 // --- Handle Add ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
     $crop_name = trim($_POST['crop_name']);
-    $best_months = isset($_POST['best_months']) ? implode(',', $_POST['best_months']) : '';
-    $possible_months = isset($_POST['possible_months']) ? implode(',', $_POST['possible_months']) : '';
+    $best_months = isset($_POST['best_months']) ? $_POST['best_months'] : [];
+    $possible_months = isset($_POST['possible_months']) ? $_POST['possible_months'] : [];
     $notes = trim($_POST['notes']);
 
-    if ($crop_name && $best_months) {
+    if ($crop_name && !empty($best_months)) {
         // Try to find matching crop_id for integrity
         $crop_id = null;
         $lookup = $conn->prepare("SELECT crop_id FROM crops WHERE crop_name = ? LIMIT 1");
@@ -37,18 +37,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
         $lookup->close();
 
-        $stmt = $conn->prepare(
-            "INSERT INTO calendar (crop_name, crop_id, best_month_start, best_month_end, notes)
-             VALUES (?, ?, ?, ?, ?)"
-        );
-        $stmt->bind_param('sisss', $crop_name, $crop_id, $best_months, $possible_months, $notes);
-        
-        if ($stmt->execute()) {
+        // Start Transaction
+        $conn->begin_transaction();
+        try {
+            $stmt = $conn->prepare(
+                "INSERT INTO calendar (crop_name, crop_id, notes) VALUES (?, ?, ?)"
+            );
+            $stmt->bind_param('sis', $crop_name, $crop_id, $notes);
+            $stmt->execute();
+            $calendar_id = $conn->insert_id;
+            $stmt->close();
+
+            // Insert Best Months
+            $stmt_m = $conn->prepare("INSERT INTO calendar_months (calendar_id, month_at, month_type) VALUES (?, ?, ?)");
+            $type_best = 'best';
+            foreach ($best_months as $m) {
+                $stmt_m->bind_param('iis', $calendar_id, $m, $type_best);
+                $stmt_m->execute();
+            }
+
+            // Insert Possible Months
+            $type_possible = 'possible';
+            foreach ($possible_months as $m) {
+                $stmt_m->bind_param('iis', $calendar_id, $m, $type_possible);
+                $stmt_m->execute();
+            }
+            $stmt_m->close();
+
+            $conn->commit();
             $success = 'Planting window for "' . htmlspecialchars($crop_name) . '" added successfully.';
-        } else {
-            $error = 'Failed to add planting window: ' . $conn->error;
+        } catch (Exception $e) {
+            $conn->rollback();
+            $error = 'Failed to add planting window: ' . $e->getMessage();
         }
-        $stmt->close();
     } else {
         $error = 'Crop name and best months are required.';
     }
@@ -56,10 +77,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // --- Handle Delete ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
-    $crop_name_to_delete = $_POST['crop_name'];
-    if ($crop_name_to_delete) {
-        $stmt = $conn->prepare("DELETE FROM calendar WHERE crop_name = ?");
-        $stmt->bind_param('s', $crop_name_to_delete);
+    $id_to_delete = intval($_POST['calendar_id']);
+    if ($id_to_delete) {
+        $stmt = $conn->prepare("DELETE FROM calendar WHERE calendar_id = ?");
+        $stmt->bind_param('i', $id_to_delete);
         if ($stmt->execute()) {
             $success = 'Planting data removed.';
         } else {
@@ -69,8 +90,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --- Fetch all calendar entries ---
-$calendar_result = $conn->query("SELECT * FROM calendar ORDER BY crop_name ASC");
+// --- Fetch all calendar entries with normalized months ---
+$query = "SELECT c.*, 
+          (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'best') as best_months,
+          (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'possible') as possible_months
+          FROM calendar c 
+          ORDER BY c.crop_name ASC";
+$calendar_result = $conn->query($query);
 $calendar_entries = [];
 if ($calendar_result) {
     while ($row = $calendar_result->fetch_assoc()) {
@@ -81,6 +107,7 @@ if ($calendar_result) {
 function format_months($csv, $list) {
     if (empty($csv)) return '—';
     $nums = explode(',', $csv);
+    sort($nums); // Keep them in order
     $names = [];
     foreach ($nums as $n) {
         if (isset($list[$n])) {
@@ -172,13 +199,13 @@ function format_months($csv, $list) {
             <?php foreach ($calendar_entries as $entry): ?>
             <tr>
               <td class="td-bold"><?= htmlspecialchars($entry['crop_name']) ?></td>
-              <td><span class="tag tag-veg"><?= format_months($entry['best_month_start'], $months_list) ?></span></td>
-              <td><span class="tag tag-other"><?= format_months($entry['best_month_end'], $months_list) ?></span></td>
+              <td><span class="tag tag-veg"><?= format_months($entry['best_months'], $months_list) ?></span></td>
+              <td><span class="tag tag-other"><?= format_months($entry['possible_months'], $months_list) ?></span></td>
               <td class="desc-cell"><?= htmlspecialchars($entry['notes'] ?? '—') ?></td>
               <td>
                 <form method="POST" action="" style="display:inline" onsubmit="return confirm('Delete this record?')">
                   <input type="hidden" name="action" value="delete">
-                  <input type="hidden" name="crop_name" value="<?= htmlspecialchars($entry['crop_name']) ?>">
+                  <input type="hidden" name="calendar_id" value="<?= $entry['calendar_id'] ?>">
                   <button type="submit" class="btn btn-danger">Delete</button>
                 </form>
               </td>

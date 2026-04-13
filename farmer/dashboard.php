@@ -25,6 +25,17 @@ $loc_stmt->close();
 
 // Include weather API AFTER setting the location variable
 include '../api/get_weather.php';
+include '../includes/recommendation_logic.php';
+
+// Calculate real recommendation
+$rec_data = null;
+if ($profile) {
+    $rec_data = get_recommendation(
+        $profile['soil_type'], 
+        $profile['water_source'], 
+        $data['current']['weathercode']
+    );
+}
 ?>
 <?php require_once '../includes/header.php'; ?>
 
@@ -94,7 +105,8 @@ include '../api/get_weather.php';
             <div class="dashboard-card">
                 <div class="dashboard-card-header">🌱 Crop Recommendation</div>
                 <div class="dashboard-card-body">
-                    <p>Based on your profile and weather, we recommend planting: <strong>Rice</strong></p>
+                    <p>Based on your profile and weather (<?= $rec_data['weather'] ?? 'N/A' ?>), we recommend:</p>
+                    <p style="font-size: 1.2rem; margin: 10px 0;"><strong><?= $rec_data['top'] ?? 'Incomplete Profile' ?></strong></p>
                     <a href="recommendations.php" style="color: var(--active-green); font-weight: 600;">View Details →</a>
                 </div>
             </div>

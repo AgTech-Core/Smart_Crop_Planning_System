@@ -1,74 +1,163 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
+// farmer/recommendations.php
+session_start();
 include "../includes/db_connect.php";
-include "../api/crop_recommend.php";
 
-// TEMPORARY (for testing if session not working)
+// Auth Guard
 if (!isset($_SESSION['user_id'])) {
-    $_SESSION['user_id'] = 1;
+    header("Location: ../farmer/login.php");
+    exit();
 }
 
 $user_id = $_SESSION['user_id'];
+include "../api/crop_recommend.php"; // Sets $rec, $soil, $water, $top, etc.
+
+require_once "../includes/header.php";
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Crop Recommendation</title>
-</head>
-<body>
+<div class="layout-container">
+    <?php $active_page = 'recommendations'; require_once '../includes/farmerSideBar.php'; ?>
+    
+    <main class="main-content">
+        <header class="header-row">
+            <h1>Crop Recommendations</h1>
+            <p class="text-muted">Personalized agricultural insights for your farm</p>
+        </header>
 
-<h1>🌾 Crop Recommendation</h1>
+        <section class="grid-container" style="display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--space-6);">
+            
+            <!-- COLUMN 1: Hero & History -->
+            <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+                
+                <!-- HERO CARD: Top Recommendation -->
+                <div class="dashboard-card" style="background: linear-gradient(135deg, #1a3300 0%, #2d6a00 100%); color: #fff; overflow: hidden; position: relative;">
+                    <div style="position: absolute; top: -20px; right: -20px; opacity: 0.1; font-size: 150px;">🌿</div>
+                    <div class="dashboard-card-header" style="border-bottom: 1px solid rgba(255,255,255,0.1); color: #a6d841; font-weight: bold; letter-spacing: 1px;">⭐ TOP EXPERT PICK</div>
+                    <div class="dashboard-card-body" style="padding: 40px; text-align: center;">
+                        <span class="label-caps" style="color: rgba(255,255,255,0.7); margin-bottom: 10px; display: block;">Optimal Variety for Current Conditions</span>
+                        <h2 style="color: #ffffff; font-size: 3.5rem; margin-bottom: 15px; font-family: var(--font-head);"><?= htmlspecialchars($top) ?></h2>
+                        
+                        <div style="display: flex; justify-content: center; gap: 20px; margin-top: 25px;">
+                            <div style="background: rgba(255,255,255,0.1); padding: 10px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2);">
+                                <small style="color: rgba(255,255,255,0.6); display: block;">Success Rate</small>
+                                <strong style="font-size: 1.1rem;">High</strong>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 10px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2);">
+                                <small style="color: rgba(255,255,255,0.6); display: block;">Env Match</small>
+                                <strong style="font-size: 1.1rem;">98%</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-<h3>Current Conditions</h3>
-<p><strong>Soil:</strong> <?php echo $soil; ?></p>
-<p><strong>Water:</strong> <?php echo $water; ?></p>
-<p><strong>Weather:</strong> <?php echo $recommendation['weather']; ?></p>
-<p><strong>Season:</strong> <?php echo $recommendation['season']; ?></p>
+                <!-- HISTORY CARD -->
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">📜 Recommendation History</div>
+                    <div class="dashboard-card-body">
+                        <?php
+                        $hist_query = "
+                            SELECT h.*, c.crop_name, st.type_name as soil_name, ws.source_name as water_name
+                            FROM crop_history h
+                            JOIN crops c ON h.crop_id = c.crop_id
+                            LEFT JOIN soil_types st ON h.match_soil_id = st.id
+                            LEFT JOIN water_sources ws ON h.match_water_id = ws.id
+                            WHERE h.farmer_id = ? 
+                            ORDER BY h.date_generated DESC 
+                            LIMIT 5";
+                        $hist_stmt = $conn->prepare($hist_query);
+                        $hist_stmt->bind_param("i", $user_id);
+                        $hist_stmt->execute();
+                        $hist_res = $hist_stmt->get_result();
 
-<hr>
+                        if ($hist_res->num_rows > 0): ?>
+                            <div class="table-wrap">
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <thead>
+                                        <tr style="text-align: left; border-bottom: 2px solid var(--surface);">
+                                            <th style="padding: var(--space-4); font-size: var(--text-xs); color: var(--muted); text-transform: uppercase;">Crop Pick</th>
+                                            <th style="padding: var(--space-4); font-size: var(--text-xs); color: var(--muted); text-transform: uppercase;">Soil</th>
+                                            <th style="padding: var(--space-4); font-size: var(--text-xs); color: var(--muted); text-transform: uppercase;">Water</th>
+                                            <th style="padding: var(--space-4); font-size: var(--text-xs); color: var(--muted); text-transform: uppercase;">Weather</th>
+                                            <th style="padding: var(--space-4); font-size: var(--text-xs); color: var(--muted); text-transform: uppercase;">Season</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php while ($row = $hist_res->fetch_assoc()): ?>
+                                            <tr style="border-bottom: 1px solid var(--surface);">
+                                                <td style="padding: var(--space-4); line-height: 1.2;">
+                                                    <strong><?= htmlspecialchars($row['crop_name']) ?></strong><br>
+                                                    <small class="text-muted"><?= date('M d, Y', strtotime($row['date_generated'])) ?></small>
+                                                </td>
+                                                <td style="padding: var(--space-4);"><?= ucfirst($row['soil_name'] ?? '—') ?></td>
+                                                <td style="padding: var(--space-4);"><?= ucfirst($row['water_name'] ?? '—') ?></td>
+                                                <td style="padding: var(--space-4);"><?= ucfirst($row['match_weather'] ?? '—') ?></td>
+                                                <td style="padding: var(--space-4);"><?= ucfirst($row['match_season'] ?? '—') ?></td>
+                                            </tr>
+                                        <?php endwhile; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php else: ?>
+                            <div style="text-align: center; padding: 30px; color: var(--muted);">
+                                <p>No history found yet. Our future picks will appear here.</p>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
 
-<h2>🌟 Top Recommendation</h2>
-<p><strong><?php echo $recommendation['top']; ?></strong></p>
+            <!-- COLUMN 2: Sidebar Stats -->
+            <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+                
+                <!-- CONTEXT CARD -->
+                <div class="dashboard-card" style="border-left: 4px solid var(--accent2);">
+                    <div class="dashboard-card-header">📊 Diagnostic Profile</div>
+                    <div class="dashboard-card-body">
+                        <div style="display: flex; flex-direction: column; gap: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span class="text-muted">Soil Composition:</span>
+                                <span class="badge" style="background: var(--surface); padding: 5px 12px; border-radius: 12px; font-weight: 600;"><?= ucfirst($soil) ?></span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span class="text-muted">Water Source:</span>
+                                <span class="badge" style="background: var(--surface); padding: 5px 12px; border-radius: 12px; font-weight: 600;"><?= ucfirst($water) ?></span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span class="text-muted">Season:</span>
+                                <span class="badge" style="background: #e6fffa; color: #234e52; padding: 5px 12px; border-radius: 12px; font-weight: 600;"><?= ucfirst($rec['season']) ?></span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span class="text-muted">Current Climate:</span>
+                                <span class="badge" style="background: #fff8e1; color: #5d4037; padding: 5px 12px; border-radius: 12px; font-weight: 600;"><?= ucfirst($rec['weather']) ?></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-<hr>
+                <!-- ALTERNATIVES CARD -->
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">🌱 Viable Alternatives</div>
+                    <div class="dashboard-card-body">
+                        <?php 
+                        if (!empty($rec['alternatives'])):
+                            foreach ($rec['alternatives'] as $alt): ?>
+                                <div style="padding: 15px; background: var(--surface); border-radius: 10px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; transition: 0.2s;" onmouseover="this.style.background='#eaf4e9'" onmouseout="this.style.background='var(--surface)'">
+                                    <div style="display: flex; align-items: center; gap: 12px;">
+                                        <div style="background: #fff; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm);">✅</div>
+                                        <span style="font-weight: 600;"><?= htmlspecialchars($alt['name']) ?></span>
+                                    </div>
+                                    <small style="color: var(--muted);">Available</small>
+                                </div>
+                            <?php endforeach;
+                        else: ?>
+                            <p class="text-muted" style="text-align: center; padding: 20px;">No other alternatives match your profile for this specific environmental window.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
 
-<h3>🌱 Alternative Crops</h3>
-<ul>
-<?php 
-if (!empty($recommendation['alternatives'])) {
-    foreach ($recommendation['alternatives'] as $alt) {
-        echo "<li>$alt</li>";
-    }
-} else {
-    echo "<li>No alternative crops available</li>";
-}
-?>
-</ul>
+        </section>
+    </main>
+</div>
 
-<hr>
-
-<h3>📜 Recommendation History</h3>
-
-<?php
-$result = mysqli_query($conn, "
-SELECT * FROM crop_history 
-WHERE farmer_id = '$user_id'
-ORDER BY date_generated DESC
-LIMIT 5
-");
-
-if ($result && mysqli_num_rows($result) > 0) {
-    while ($row = mysqli_fetch_assoc($result)) {
-        echo "<p>".$row['recommended_crop']." - ".$row['date_generated']."</p>";
-    }
-} else {
-    echo "<p>No history yet</p>";
-}
-?>
-
-</body>
-</html>
+<?php require_once "../includes/footer.php"; ?>

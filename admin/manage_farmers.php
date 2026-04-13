@@ -34,25 +34,30 @@ $sql = "
 ";
 
 if ($search) {
-    $safe = $conn->real_escape_string($search);
+    $safe = mysqli_real_escape_string($conn, $search);
     $sql .= " AND (u.email LIKE '%$safe%' OR fp.location LIKE '%$safe%')";
 }
 
 $sql .= " ORDER BY u.created_at DESC";
 
-$result = $conn->query($sql);
+$result = mysqli_query($conn, $sql);
 
 if (!$result) {
-    die("SQL Error: " . $conn->error);
+    die("SQL Error: " . mysqli_error($conn));
 }
 
 $farmers = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = mysqli_fetch_assoc($result)) {
     $farmers[] = $row;
 }
 
 $total        = count($farmers);
-$with_profile = array_filter($farmers, fn($f) => !empty($f['profile_id']));
+$with_profile = array_filter($farmers, function($f) {
+    return !empty($f['profile_id']) && 
+           !empty($f['location']) && 
+           !empty($f['soil_type']) && 
+           !empty($f['water_source']);
+});
 $no_profile   = $total - count($with_profile);
 ?>
 <div class="layout">
@@ -124,7 +129,12 @@ $no_profile   = $total - count($with_profile);
             </thead>
             <tbody>
               <?php foreach ($farmers as $i => $f): ?>
-                <?php $has_profile = !empty($f['profile_id']); ?>
+                <?php 
+                  $has_profile = !empty($f['profile_id']) && 
+                                !empty($f['location']) && 
+                                !empty($f['soil_type']) && 
+                                !empty($f['water_source']); 
+                ?>
                 <tr>
                   <td class="td-muted"><?= $i + 1 ?></td>
                   <td>
@@ -136,7 +146,7 @@ $no_profile   = $total - count($with_profile);
                       </div>
                     </div>
                   </td>
-                  <td><?= $has_profile ? htmlspecialchars($f['location']) : '<span class="td-muted">—</span>' ?></td>
+                  <td><?= $has_profile ? htmlspecialchars($f['location'] ?? '') : '<span class="td-muted">—</span>' ?></td>
                   <td><?= $has_profile && $f['land_area_hectares'] ? number_format($f['land_area_hectares'], 2) . ' ha' : '<span class="td-muted">—</span>' ?></td>
                   <td><?= $has_profile && $f['farming_experience_years'] ? $f['farming_experience_years'] . ' yrs' : '<span class="td-muted">—</span>' ?></td>
                   <td class="crops-cell" title="<?= htmlspecialchars($f['current_crops'] ?? '') ?>">

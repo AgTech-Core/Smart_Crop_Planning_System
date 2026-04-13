@@ -10,7 +10,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 }
 
 // --- Fetch farmers list (limited preview) ---
-$farmers_result = $conn->query("
+$farmers_result = mysqli_query($conn, "
     SELECT u.user_name
     FROM users u
     WHERE u.role = 'farmer'
@@ -18,28 +18,30 @@ $farmers_result = $conn->query("
     LIMIT 12
 ");
 $farmers = [];
-while ($row = $farmers_result->fetch_assoc()) {
-    $farmers[] = $row;
+if ($farmers_result) {
+    while ($row = mysqli_fetch_assoc($farmers_result)) {
+        $farmers[] = $row;
+    }
 }
 
 // --- Fetch one latest crop for the preview card ---
-$crop_result = $conn->query("
+$crop_result = mysqli_query($conn, "
     SELECT crop_id, crop_name, season, description
     FROM crops
     ORDER BY crop_id DESC
     LIMIT 1
 ");
-$latest_crop = $crop_result->fetch_assoc();
+$latest_crop = $crop_result ? mysqli_fetch_assoc($crop_result) : null;
 
 // --- Fetch one latest price for the preview card ---
-$price_result = $conn->query("
+$price_result = mysqli_query($conn, "
     SELECT c.crop_name, cp.price_per_kg
     FROM prices cp
     JOIN crops c ON cp.crop_id = c.crop_id
     ORDER BY cp.updated_at DESC
     LIMIT 1
 ");
-$latest_price = $price_result->fetch_assoc();
+$latest_price = $price_result ? mysqli_fetch_assoc($price_result) : null;
 ?>
 
 <div class="layout">

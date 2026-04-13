@@ -21,17 +21,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $temp_max    = $_POST['ideal_temp_max'] !== '' ? floatval($_POST['ideal_temp_max']) : null;
 
     if ($name && $season) {
-        $stmt = $conn->prepare(
-            "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max)
-             VALUES (?, ?, ?, ?, ?)"
-        );
-        $stmt->bind_param('sssdd', $name, $season, $description, $temp_min, $temp_max);
-        if ($stmt->execute()) {
-            $success = 'Crop "' . htmlspecialchars($name) . '" added successfully.';
-        } else {
-            $error = 'Failed to add crop. It may already exist.';
+        mysqli_begin_transaction($conn);
+        try {
+            $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max) VALUES (?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, 'sssdd', $name, $season, $description, $temp_min, $temp_max);
+            mysqli_stmt_execute($stmt);
+            $new_crop_id = mysqli_insert_id($conn);
+            mysqli_stmt_close($stmt);
+
+            // Insert Soil Requirements
+            if (!empty($_POST['soil_reqs'])) {
+                foreach ($_POST['soil_reqs'] as $sid) {
+                    $js = mysqli_prepare($conn, "INSERT INTO crop_soil_requirements (crop_id, soil_type_id) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($js, 'ii', $new_crop_id, $sid);
+                    mysqli_stmt_execute($js);
+                    mysqli_stmt_close($js);
+                }
+            }
+
+            // Insert Water Requirements
+            if (!empty($_POST['water_reqs'])) {
+                foreach ($_POST['water_reqs'] as $wid) {
+                    $jw = mysqli_prepare($conn, "INSERT INTO crop_water_requirements (crop_id, water_source_id) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($jw, 'ii', $new_crop_id, $wid);
+                    mysqli_stmt_execute($jw);
+                    mysqli_stmt_close($jw);
+                }
+            }
+
+            mysqli_commit($conn);
+            $success = "Crop '$name' registered successfully.";
+        } catch (Exception $e) {
+            mysqli_rollback($conn);
+            $error = "Failed to register crop.";
         }
-        $stmt->close();
     } else {
         $error = 'Crop name and season are required.';
     }
@@ -52,15 +75,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --- Fetch all crops ---
-$crops_result = $conn->query(
-    "SELECT crop_id, crop_name, season, description, ideal_temp_min, ideal_temp_max
-     FROM crops ORDER BY crop_name ASC"
-);
+// --- Fetch soil/water types for the form ---
+$all_soils = [];
+$res = mysqli_query($conn, "SELECT * FROM soil_types ORDER BY id ASC");
+while ($row = mysqli_fetch_assoc($res)) $all_soils[] = $row;
+
+$all_waters = [];
+$res = mysqli_query($conn, "SELECT * FROM water_sources ORDER BY id ASC");
+while ($row = mysqli_fetch_assoc($res)) $all_waters[] = $row;
+
+// --- Fetch Crops with requirements ---
+$crops_res = mysqli_query($conn, "
+    SELECT c.*, 
+    (SELECT GROUP_CONCAT(st.type_name SEPARATOR ', ') FROM crop_soil_requirements csr JOIN soil_types st ON csr.soil_type_id = st.id WHERE csr.crop_id = c.crop_id) as soil_reqs,
+    (SELECT GROUP_CONCAT(ws.source_name SEPARATOR ', ') FROM crop_water_requirements cwr JOIN water_sources ws ON cwr.water_source_id = ws.id WHERE cwr.crop_id = c.crop_id) as water_reqs
+    FROM crops c 
+    ORDER BY c.crop_name ASC
+");
 $crops = [];
-while ($row = $crops_result->fetch_assoc()) {
-    $crops[] = $row;
-}
+while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
 ?>
 <div class="layout">
 
@@ -110,6 +143,26 @@ while ($row = $crops_result->fetch_assoc()) {
             <label for="description">Description</label>
             <textarea name="description" id="description" rows="3" placeholder="Brief description of this crop..."></textarea>
           </div>
+                    <div style="grid-column: span 2;">
+                        <label style="display:block; margin-bottom:8px; font-weight:500;">Soil Requirements</label>
+                        <div style="display:flex; flex-wrap:wrap; gap:15px; padding:10px; background:#f8fafc; border-radius:6px; border:1px solid #cbd5e1;">
+                            <?php foreach ($all_soils as $s): ?>
+                                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                                    <input type="checkbox" name="soil_reqs[]" value="<?= $s['id'] ?>"> <?= ucfirst($s['type_name']) ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label style="display:block; margin-bottom:8px; font-weight:500;">Water Source Requirements</label>
+                        <div style="display:flex; flex-wrap:wrap; gap:15px; padding:10px; background:#f8fafc; border-radius:6px; border:1px solid #cbd5e1;">
+                            <?php foreach ($all_waters as $w): ?>
+                                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                                    <input type="checkbox" name="water_reqs[]" value="<?= $w['id'] ?>"> <?= ucfirst($w['source_name']) ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
         </div>
         <div style="margin-top: 16px;">
           <button type="submit" class="btn btn-primary">Add Crop</button>
@@ -131,7 +184,7 @@ while ($row = $crops_result->fetch_assoc()) {
               <th>Crop Name</th>
               <th>Season</th>
               <th>Temp Range</th>
-              <th>Description</th>
+              <th>Soil/Water</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -158,8 +211,9 @@ while ($row = $crops_result->fetch_assoc()) {
                   <span class="td-muted">—</span>
                 <?php endif; ?>
               </td>
-              <td class="desc-cell" title="<?= htmlspecialchars($c['description'] ?? '') ?>">
-                <?= htmlspecialchars($c['description'] ?? '—') ?>
+              <td>
+                <small><strong>Soil:</strong> <?= htmlspecialchars($c['soil_reqs'] ?? 'None') ?></small><br>
+                <small><strong>Water:</strong> <?= htmlspecialchars($c['water_reqs'] ?? 'None') ?></small>
               </td>
               <td>
                 <form method="POST" action="" style="display:inline"

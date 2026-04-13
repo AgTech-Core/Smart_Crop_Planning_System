@@ -18,16 +18,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $price   = floatval($_POST['price_per_kg']);
 
     if ($crop_id && $price > 0) {
-        $stmt = $conn->prepare(
-            "INSERT INTO prices (crop_id, price_per_kg) VALUES (?, ?)"
-        );
-        $stmt->bind_param('id', $crop_id, $price);
-        if ($stmt->execute()) {
+        $stmt = mysqli_prepare($conn, "INSERT INTO prices (crop_id, price_per_kg) VALUES (?, ?)");
+        mysqli_stmt_bind_param($stmt, 'id', $crop_id, $price);
+        if (mysqli_stmt_execute($stmt)) {
             $success = 'Price entry added successfully.';
         } else {
             $error = 'Failed to add price. Please try again.';
         }
-        $stmt->close();
+        mysqli_stmt_close($stmt);
     } else {
         $error = 'Crop and a valid price are required.';
     }
@@ -37,30 +35,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
     $id = intval($_POST['price_id']);
     if ($id > 0) {
-        $stmt = $conn->prepare("DELETE FROM prices WHERE price_id = ?");
-        $stmt->bind_param('i', $id);
-        $stmt->execute();
-        $stmt->close();
+        $stmt = mysqli_prepare($conn, "DELETE FROM prices WHERE price_id = ?");
+        mysqli_stmt_bind_param($stmt, 'i', $id);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
         $success = 'Price entry deleted.';
     }
 }
 
 // --- Fetch crops for dropdown ---
-$crops_result = $conn->query("SELECT crop_id, crop_name FROM crops ORDER BY crop_name ASC");
+$crops_result = mysqli_query($conn, "SELECT crop_id, crop_name FROM crops ORDER BY crop_name ASC");
 $crops = [];
-while ($row = $crops_result->fetch_assoc()) {
+while ($row = mysqli_fetch_assoc($crops_result)) {
     $crops[] = $row;
 }
 
 // --- Fetch all prices ---
-$prices_result = $conn->query(
+$prices_result = mysqli_query($conn, 
     "SELECT cp.price_id, c.crop_name, cp.price_per_kg, cp.updated_at
      FROM prices cp
      JOIN crops c ON cp.crop_id = c.crop_id
      ORDER BY cp.updated_at DESC"
 );
 $prices = [];
-while ($row = $prices_result->fetch_assoc()) {
+while ($row = mysqli_fetch_assoc($prices_result)) {
     $prices[] = $row;
 }
 ?>

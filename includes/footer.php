@@ -39,8 +39,8 @@ $current_year = date('Y');
     justify-content: center;
     flex-wrap: wrap;
     gap: 10px;
-    font-family: var(--font-body, 'DM Sans', sans-serif);
-    font-size: 0.80rem;
+    font-family: inherit;
+    font-size: 0.85rem;
     color: var(--muted, #6b7280);
 }
 

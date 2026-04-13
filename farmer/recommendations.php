@@ -9,7 +9,6 @@ if (!isset($_SESSION['user_id'])) {
 }
 $name = isset($_SESSION['name']) ? $_SESSION['name'] : 'User'; 
 ?>
-<div class="farmer-panel">
 
 <div class="layout-container">
 
@@ -28,5 +27,4 @@ $name = isset($_SESSION['name']) ? $_SESSION['name'] : 'User';
 
 </div>
 
-</div>
 <?php require_once '../includes/footer.php'; ?>

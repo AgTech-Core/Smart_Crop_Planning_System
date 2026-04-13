@@ -39,17 +39,5 @@ $url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&curr
 // Fetch data
 $response = file_get_contents($url);
 $data = json_decode($response, true);
-
-// Map weathercode to readable condition
-function getWeatherCondition($code) {
-    if ($code == 0) return "Clear sky ☀️";
-    if (in_array($code, [1,2,3])) return "Partly cloudy ⛅";
-    if (in_array($code, [45,48])) return "Foggy 🌫️";
-    if (in_array($code, [51,53,55])) return "Drizzle 🌦️";
-    if (in_array($code, [61,63,65])) return "Rain 🌧️";
-    if (in_array($code, [71,73,75])) return "Snow ❄️";
-    if (in_array($code, [80,81,82])) return "Rain showers 🌧️";
-    if ($code == 95) return "Thunderstorm ⛈️";
-    return "Unknown";
-}
+$weather = $data;
 ?>

@@ -92,7 +92,7 @@ function icon(string $name, string $classes = "h-6 w-6"): string {
   <div class="container">
     <div class="hero-content">
       <h1>Grow Smarter with Smart<span>Crop</span></h1>
-      <p>Empowering Filipino farmers with data-driven insights, crop recommendations, and market intelligence.</p>
+      <p>Empowering Filipino farmers with data-driven insights, crop recommendations, and better decision-making.</p>
     </div>
   </div>
 </section>

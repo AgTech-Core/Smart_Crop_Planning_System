@@ -16,15 +16,18 @@ function getSeason() {
 /**
  * Map Open-Meteo weather codes to conditions
  */
-function getWeatherCondition($weathercode) {
-    if ($weathercode == 0) return "sunny";
-    if ($weathercode >= 1 && $weathercode <= 3) return "partly cloudy";
-    if ($weathercode == 45 || $weathercode == 48) return "foggy";
-    if ($weathercode >= 51 && $weathercode <= 55) return "drizzle";
-    if ($weathercode >= 61 && $weathercode <= 65) return "rain";
-    if ($weathercode >= 80 && $weathercode <= 82) return "rain";
-    if ($weathercode == 95) return "thunderstorm";
-    return "unknown";
+if (!function_exists('getWeatherCondition')) {
+    function getWeatherCondition($code) {
+        if ($code == 0) return "Clear sky ☀️";
+        if (in_array($code, [1,2,3])) return "Partly cloudy ⛅";
+        if (in_array($code, [45,48])) return "Foggy 🌫️";
+        if (in_array($code, [51,53,55])) return "Drizzle 🌦️";
+        if (in_array($code, [61,63,65])) return "Rain 🌧️";
+        if (in_array($code, [71,73,75])) return "Snow ❄️";
+        if (in_array($code, [80,81,82])) return "Rain showers 🌧️";
+        if ($code == 95) return "Thunderstorm ⛈️";
+        return "Unknown";
+    }
 }
 
 /**

@@ -24,8 +24,12 @@ if (!$farmer) {
     exit('Profile not found. Please complete your profile first.');
 }
 
-$soil = $farmer['soil_type'];
-$water = $farmer['water_source'];
+$soil = $farmer['soil_type'] ?? '';
+$water = $farmer['water_source'] ?? '';
+
+if (empty($soil) || empty($water)) {
+    exit('Profile incomplete. Please set your soil type and water source in your profile first.');
+}
 
 // 3. Get weather - Include get_weather.php and use its $data variable
 include_once "get_weather.php"; 

@@ -1,4 +1,6 @@
 <?php
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 session_start();
 include '../includes/db_connect.php';
 
@@ -28,8 +30,9 @@ include '../api/get_weather.php';
 include '../includes/recommendation_logic.php';
 
 // Calculate real recommendation
+// Calculate real recommendation
 $rec_data = null;
-if ($profile) {
+if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])) {
     $rec_data = get_recommendation(
         $profile['soil_type'], 
         $profile['water_source'], 
@@ -46,6 +49,25 @@ if ($profile) {
         <header class="header-row">
             <h1>Welcome, <?= htmlspecialchars($name) ?>!</h1>
         </header>
+
+        <!-- ALERT BANNER -->
+        <div style="
+            background-color: <?php echo $alert_color; ?>;
+            color: <?php echo ($alert_level == 'advisory') ? '#333' : 'white'; ?>;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            font-size: 15px;
+        ">
+            <?php
+            if ($alert_label != "") {
+                echo $alert_icon . " " . $alert_label . ": " . $alert_message;
+            } else {
+                echo $alert_icon . " " . $alert_message;
+            }
+            ?>
+        </div>
 
         <section class="grid-container">
             <!-- Card 0: Profile Summary -->
@@ -72,7 +94,7 @@ if ($profile) {
                     <p>🌡️ Temperature: <?php echo $data['current']['temperature_2m']; ?>°C</p>
                     <p><?php echo getWeatherCondition($data['current']['weathercode']); ?></p>
                     <p>🌧️ Rainfall: <?php echo $data['current']['rain']; ?> mm</p>
-                    <p>💨 Wind Speed: <?php echo $data['current']['windspeed_10m']; ?> km/h</p>
+                    <p>💨 Wind Speed: <?php echo $data['current']['wind_speed_10m']; ?> km/h</p>
                 </div>
             </div>
 
@@ -123,4 +145,4 @@ if ($profile) {
     </main>
 </div>
 
-<?php require_once '../includes/footer.php'; ?>
+<?php require_once '../includes/footer.php'; ?>

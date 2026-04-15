@@ -4,6 +4,8 @@ include '../includes/db_connect.php';
 // Default location if nothing matches
 $lat = 8.1575; 
 $lon = 125.1282;
+$region = "Malaybalay, Bukidnon";
+
 // Check for location provided by the including file (dashboard.php uses $current_user_location)
 $search_query = "";
 if (isset($current_user_location) && !empty($current_user_location)) {
@@ -16,7 +18,6 @@ if (!empty($search_query)) {
     // 1. Search for coordinates using Open-Meteo Geocoding API
     $search_url = "https://geocoding-api.open-meteo.com/v1/search?name=" . urlencode($search_query) . "&count=1&language=en&format=json";
     
-    // Using a simple timeout/suppress errors just in case
     $search_response = @file_get_contents($search_url);
     
     if ($search_response) {
@@ -35,9 +36,52 @@ if (!empty($search_query)) {
 // 2. Build Weather API URL using either detected or default coordinates
 $url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,rain,windspeed_10m,weathercode&daily=temperature_2m_max,temperature_2m_min,rain_sum,weathercode&timezone=Asia/Manila&forecast_days=5";
 
-
 // Fetch data
 $response = file_get_contents($url);
 $data = json_decode($response, true);
 $weather = $data;
+
+// --- Map weathercode to readable condition ---
+if (!function_exists('getWeatherCondition')) {
+    function getWeatherCondition($code) {
+        if ($code == 0) return "Clear sky ☀️";
+        if (in_array($code, [1,2,3])) return "Partly cloudy ⛅";
+        if (in_array($code, [45,48])) return "Foggy 🌫️";
+        if (in_array($code, [51,53,55])) return "Drizzle 🌦️";
+        if (in_array($code, [61,63,65])) return "Rain 🌧️";
+        if (in_array($code, [71,73,75])) return "Snow ❄️";
+        if (in_array($code, [80,81,82])) return "Rain showers 🌧️";
+        if ($code == 95) return "Thunderstorm ⛈️";
+        return "Unknown";
+    }
+}
+
+// --- NEW: Alert detection ---
+$weathercode = $data['current']['weathercode'];
+
+if ($weathercode == 95) {
+    $alert_level   = "danger";
+    $alert_message = "Storm detected in your area. Do not plant. Stay safe.";
+    $alert_color   = "#c0392b";
+    $alert_icon    = "🔴";
+    $alert_label   = "STORM ALERT";
+} elseif (in_array($weathercode, [80, 81, 82])) {
+    $alert_level   = "warning";
+    $alert_message = "Heavy rain detected in your area. Consider delaying planting activities.";
+    $alert_color   = "#e67e22";
+    $alert_icon    = "🔶";
+    $alert_label   = "WEATHER WARNING";
+} elseif ($weathercode >= 51 && $weathercode <= 65) {
+    $alert_level   = "advisory";
+    $alert_message = "Light rain detected in your area. Plan your planting accordingly.";
+    $alert_color   = "#f1c40f";
+    $alert_icon    = "⚠️";
+    $alert_label   = "ADVISORY";
+} else {
+    $alert_level   = "clear";
+    $alert_message = "Weather is good for planting today!";
+    $alert_color   = "#27ae60";
+    $alert_icon    = "✅";
+    $alert_label   = "";
+}
 ?>

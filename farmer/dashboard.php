@@ -94,7 +94,7 @@ if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source']
                     <p>🌡️ Temperature: <?php echo $data['current']['temperature_2m']; ?>°C</p>
                     <p><?php echo getWeatherCondition($data['current']['weathercode']); ?></p>
                     <p>🌧️ Rainfall: <?php echo $data['current']['rain']; ?> mm</p>
-                    <p>💨 Wind Speed: <?php echo $data['current']['windspeed_10m']; ?> km/h</p>
+                    <p>💨 Wind Speed: <?php echo $data['current']['wind_speed_10m']; ?> km/h</p>
                 </div>
             </div>
 

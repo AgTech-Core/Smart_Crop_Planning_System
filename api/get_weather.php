@@ -1,7 +1,7 @@
 <?php
 include '../includes/db_connect.php';
 
-// Default location if nothing matches
+// Default location (Malaybalay)
 $lat = 8.1575; 
 $lon = 125.1282;
 $region = "Malaybalay, Bukidnon";
@@ -33,13 +33,32 @@ if (!empty($search_query)) {
     }
 }
 
-// 2. Build Weather API URL using either detected or default coordinates
-$url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,rain,windspeed_10m,weathercode&daily=temperature_2m_max,temperature_2m_min,rain_sum,weathercode&timezone=Asia/Manila&forecast_days=5";
+// 2. Build Weather API URL with current + daily data (5 days)
+// Includes weathercode in current, and daily weathercode, temps, rain
+$url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,wind_speed_10m,rain,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min,rain_sum&timezone=Asia/Manila&forecast_days=5";
 
 // Fetch data
 $response = file_get_contents($url);
 $data = json_decode($response, true);
-$weather = $data;
+
+// Fallback if API fails
+if (!$data || isset($data['error'])) {
+    $data = [
+        'current' => [
+            'temperature_2m' => '--',
+            'wind_speed_10m' => '--',
+            'rain' => 0,
+            'weathercode' => 0
+        ],
+        'daily' => [
+            'time' => [],
+            'weathercode' => [],
+            'temperature_2m_max' => [],
+            'temperature_2m_min' => [],
+            'rain_sum' => []
+        ]
+    ];
+}
 
 // --- Map weathercode to readable condition ---
 if (!function_exists('getWeatherCondition')) {
@@ -56,8 +75,8 @@ if (!function_exists('getWeatherCondition')) {
     }
 }
 
-// --- NEW: Alert detection ---
-$weathercode = $data['current']['weathercode'];
+// --- Alert detection (now $data['current']['weathercode'] exists) ---
+$weathercode = $data['current']['weathercode'] ?? 0;
 
 if ($weathercode == 95) {
     $alert_level   = "danger";

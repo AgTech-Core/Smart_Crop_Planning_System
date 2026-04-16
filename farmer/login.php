@@ -121,7 +121,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         Don't have an account? <a href="register.php">Sign up</a>
                     </div>
                     <div class="forgot-password">
-                        <a href="forgot_password.php">Forgot password?</a>
+                        <a href="../loginForm/forgotPassword.php">Forgot password?</a>
                     </div>
                 </form>
             </div>

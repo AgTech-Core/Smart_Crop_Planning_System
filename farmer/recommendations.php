@@ -24,6 +24,27 @@ require_once "../includes/header.php";
             <p class="text-muted">Personalized agricultural insights for your farm</p>
         </header>
 
+        <?php if (isset($rec['alert_level']) && $rec['alert_level'] === 'danger'): ?>
+        <!-- ===== DANGER ALERT BANNER ===== -->
+        <div style="background: #ffe5e5; border: 1.5px solid #e53935; border-radius: 12px; padding: 30px; margin-bottom: 24px; text-align: center;">
+            <div style="font-size: 2.5rem; margin-bottom: 10px;">⛔</div>
+            <h2 style="color: #b71c1c; margin: 0 0 8px;">No Recommendation Available</h2>
+            <p style="color: #c62828; font-size: 1rem; margin: 0 0 6px;"><?= htmlspecialchars($rec['reason']) ?></p>
+            <small style="color: #e57373;">Current Weather: <?= htmlspecialchars($rec['weather']) ?></small>
+        </div>
+
+        <?php elseif (isset($rec['alert_level']) && $rec['alert_level'] === 'warning'): ?>
+        <!-- ===== WARNING ALERT BANNER ===== -->
+        <div style="background: #fff8e1; border: 1.5px solid #f9a825; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px;">
+            <div style="font-size: 2rem;">⚠️</div>
+            <div>
+                <strong style="color: #e65100; font-size: 1rem;">Heavy Rain Warning</strong>
+                <p style="color: #bf360c; margin: 4px 0 0; font-size: 0.9rem;"><?= htmlspecialchars($rec['reason']) ?></p>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!isset($rec['alert_level']) || $rec['alert_level'] !== 'danger'): ?>
         <section class="grid-container" style="display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--space-6);">
             
             <!-- COLUMN 1: Hero & History -->
@@ -32,9 +53,13 @@ require_once "../includes/header.php";
                 <!-- HERO CARD: Top Recommendation -->
                 <div class="dashboard-card" style="background: linear-gradient(135deg, #1a3300 0%, #2d6a00 100%); color: #fff; overflow: hidden; position: relative;">
                     <div style="position: absolute; top: -20px; right: -20px; opacity: 0.1; font-size: 150px;">🌿</div>
-                    <div class="dashboard-card-header" style="border-bottom: 1px solid rgba(255,255,255,0.1); color: #a6d841; font-weight: bold; letter-spacing: 1px;">⭐ TOP EXPERT PICK</div>
+                    <div class="dashboard-card-header" style="border-bottom: 1px solid rgba(255,255,255,0.1); color: #a6d841; font-weight: bold; letter-spacing: 1px;">
+                        <?= (isset($rec['alert_level']) && $rec['alert_level'] === 'warning') ? '⚠️ RAIN-SAFE PICK' : '⭐ TOP EXPERT PICK' ?>
+                    </div>
                     <div class="dashboard-card-body" style="padding: 40px; text-align: center;">
-                        <span class="label-caps" style="color: rgba(255,255,255,0.7); margin-bottom: 10px; display: block;">Optimal Variety for Current Conditions</span>
+                        <span class="label-caps" style="color: rgba(255,255,255,0.7); margin-bottom: 10px; display: block;">
+                            <?= (isset($rec['alert_level']) && $rec['alert_level'] === 'warning') ? 'Best crop for wet conditions' : 'Optimal Variety for Current Conditions' ?>
+                        </span>
                         <h2 style="color: #ffffff; font-size: 3.5rem; margin-bottom: 15px; font-family: var(--font-head);"><?= htmlspecialchars($top) ?></h2>
                         
                         <div style="display: flex; justify-content: center; gap: 20px; margin-top: 25px;">
@@ -130,6 +155,12 @@ require_once "../includes/header.php";
                                 <span class="text-muted">Current Climate:</span>
                                 <span class="badge" style="background: #fff8e1; color: #5d4037; padding: 5px 12px; border-radius: 12px; font-weight: 600;"><?= ucfirst($rec['weather']) ?></span>
                             </div>
+                            <?php if (isset($rec['alert_level']) && $rec['alert_level'] === 'warning'): ?>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span class="text-muted">Alert Status:</span>
+                                <span class="badge" style="background: #fff3e0; color: #e65100; padding: 5px 12px; border-radius: 12px; font-weight: 600;">⚠️ Rain Warning</span>
+                            </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -157,6 +188,8 @@ require_once "../includes/header.php";
             </div>
 
         </section>
+        <?php endif; ?>
+
     </main>
 </div>
 

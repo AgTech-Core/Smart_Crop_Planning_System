@@ -5,7 +5,7 @@ session_start();
 include '../includes/db_connect.php';
 
 if (!isset($_SESSION['user_id'])) {
-    header("Location: ../farmer/login.php");
+    header("Location: ../loginForm/login.php");
     exit();
 }
 

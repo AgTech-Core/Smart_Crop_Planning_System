@@ -4,7 +4,7 @@ require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-  header('Location: ../farmer/login.php');
+  header('Location: ../loginForm/login.php');
  exit;
 }
 

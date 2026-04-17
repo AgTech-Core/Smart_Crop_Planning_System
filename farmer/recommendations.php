@@ -5,7 +5,7 @@ include "../includes/db_connect.php";
 
 // Auth Guard
 if (!isset($_SESSION['user_id'])) {
-    header("Location: ../farmer/login.php");
+    header("Location: ../loginForm/login.php");
     exit();
 }
 

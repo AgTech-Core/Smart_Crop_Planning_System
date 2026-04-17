@@ -68,7 +68,7 @@ function icon(string $name, string $classes = "h-6 w-6"): string {
       <li><a href="#contact">Contact</a></li>
     </ul>
     <div class="nav-actions">
-      <a href="farmer/login.php" class="nav-btn nav-btn-desktop">Log In</a>
+      <a href="loginForm/login.php" class="nav-btn nav-btn-desktop">Log In</a>
       <button class="nav-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
         <?= icon('menu', 'h-8 w-8') ?>
       </button>
@@ -82,7 +82,7 @@ function icon(string $name, string $classes = "h-6 w-6"): string {
   <a href="#about">About</a>
   <a href="#feedback">Feedback</a>
   <a href="#contact">Contact</a>
-  <a href="farmer/login.php">Log In</a>
+  <a href="loginForm/login.php">Log In</a>
 </div>
 
 <!-- ── Hero ─────────────────────────────────────────────────── -->

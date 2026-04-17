@@ -71,7 +71,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ';
 
                 $mail->send();
-                $success = 'A reset code has been sent to <strong>' . htmlspecialchars($email) . '</strong>.';
+                $_SESSION['success'] = 'A reset code has been sent to your email.';
+                header("Location: verifyCode.php");
+                exit();
 
             } catch (Exception $e) {
                 $error = 'Could not send email. Mailer error: ' . $mail->ErrorInfo;
@@ -79,7 +81,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } else {
             // Vague on purpose — don't reveal if email exists
-            $success = 'If that email is registered, a reset code has been sent.';
+            $_SESSION['success'] = 'If that email is registered, a reset code has been sent.';
+            header("Location: verifyCode.php");
+            exit();
         }
     }
 }
@@ -171,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn btn-primary w-100">
                 Send Code
             </button>
-            <a href="../farmer/login.php" class="btn btn-outline-secondary w-100 mt-2">
+            <a href="login.php" class="btn btn-outline-secondary w-100 mt-2">
                 Back
             </a>
         </form>

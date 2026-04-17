@@ -23,7 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $_SESSION['user_id'] = $user['user_id'];
                 $_SESSION['name']    = $user['user_name'];
                 $_SESSION['role']    = $user['role'];
-                header("Location: " . ($user['role'] === 'admin' ? '../admin/dashboard.php' : 'dashboard.php'));
+                header("Location: " . ($user['role'] === 'admin' ? '../admin/dashboard.php' : '../farmer/dashboard.php'));
                 exit();
             } else {
                 $error = "Invalid credentials.";
@@ -121,7 +121,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         Don't have an account? <a href="register.php">Sign up</a>
                     </div>
                     <div class="forgot-password">
-                        <a href="../loginForm/forgotPassword.php">Forgot password?</a>
+                        <a href="forgotPassword.php">Forgot password?</a>
                     </div>
                 </form>
             </div>

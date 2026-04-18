@@ -64,12 +64,12 @@ require_once "../includes/header.php";
                         
                         <div style="display: flex; justify-content: center; gap: 20px; margin-top: 25px;">
                             <div style="background: rgba(255,255,255,0.1); padding: 10px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2);">
-                                <small style="color: rgba(255,255,255,0.6); display: block;">Success Rate</small>
-                                <strong style="font-size: 1.1rem;">High</strong>
+                                <small style="color: rgba(255,255,255,0.6); display: block;">Match Strength</small>
+                                <strong style="font-size: 1.1rem;"><?= ($rec['top'] !== 'none') ? 'Excellent' : 'Low' ?></strong>
                             </div>
                             <div style="background: rgba(255,255,255,0.1); padding: 10px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2);">
-                                <small style="color: rgba(255,255,255,0.6); display: block;">Env Match</small>
-                                <strong style="font-size: 1.1rem;">98%</strong>
+                                <small style="color: rgba(255,255,255,0.6); display: block;">Season</small>
+                                <strong style="font-size: 1.1rem;"><?= ucfirst($rec['season']) ?></strong>
                             </div>
                         </div>
                     </div>
@@ -170,19 +170,31 @@ require_once "../includes/header.php";
                     <div class="dashboard-card-header">🌱 Viable Alternatives</div>
                     <div class="dashboard-card-body">
                         <?php 
-                        if (!empty($rec['alternatives'])):
-                            foreach ($rec['alternatives'] as $alt): ?>
+                        if (!empty($rec['alternatives'])) {
+                            $count = 0;
+                            foreach ($rec['alternatives'] as $alt) {
+                                if ($alt['name'] === $rec['top']) continue; // Skip top pick
+                                if (++$count > 3) break; // Top 3 alternatives
+                                ?>
                                 <div style="padding: 15px; background: var(--surface); border-radius: 10px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; transition: 0.2s;" onmouseover="this.style.background='#eaf4e9'" onmouseout="this.style.background='var(--surface)'">
                                     <div style="display: flex; align-items: center; gap: 12px;">
                                         <div style="background: #fff; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm);">✅</div>
                                         <span style="font-weight: 600;"><?= htmlspecialchars($alt['name']) ?></span>
                                     </div>
-                                    <small style="color: var(--muted);">Available</small>
+                                    <small style="color: var(--muted);">Alternative</small>
                                 </div>
-                            <?php endforeach;
-                        else: ?>
+                            <?php }
+                            if ($count === 0) {
+                                echo '<p class="text-muted" style="text-align: center; padding: 20px;">No other alternatives match your profile for this specific environmental window.</p>';
+                            }
+                        } else { ?>
                             <p class="text-muted" style="text-align: center; padding: 20px;">No other alternatives match your profile for this specific environmental window.</p>
-                        <?php endif; ?>
+                        <?php } ?>
+                    </div>
+                    <div class="dashboard-card-footer">
+                        <a href="profile.php" style="color: var(--accent); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 5px;">
+                            Update Profile <i class="fas fa-arrow-right"></i>
+                        </a>
                     </div>
                 </div>
             </div>

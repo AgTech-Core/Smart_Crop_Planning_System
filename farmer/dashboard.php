@@ -12,9 +12,14 @@ if (!isset($_SESSION['user_id'])) {
 $user_id = $_SESSION['user_id'];
 $name = $_SESSION['name'] ?? 'User';
 
-// Fetch full user profile for summary card and weather API
+// Fetch full user profile with soil and water names for summary card and weather API
 $profile = null;
-$loc_stmt = $conn->prepare("SELECT * FROM farmer_profiles WHERE user_id = ?");
+$q = "SELECT fp.*, st.type_name as soil_name, ws.source_name as water_name 
+      FROM farmer_profiles fp
+      LEFT JOIN soil_types st ON fp.soil_type_id = st.id
+      LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
+      WHERE fp.user_id = ?";
+$loc_stmt = $conn->prepare($q);
 $loc_stmt->bind_param("i", $user_id);
 $loc_stmt->execute();
 $loc_res = $loc_stmt->get_result();
@@ -30,12 +35,11 @@ include '../api/get_weather.php';
 include '../includes/recommendation_logic.php';
 
 // Calculate real recommendation
-// Calculate real recommendation
 $rec_data = null;
-if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])) {
+if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_source_id'])) {
     $rec_data = get_recommendation(
-        $profile['soil_type'], 
-        $profile['water_source'], 
+        $profile['soil_type_id'], 
+        $profile['water_source_id'], 
         $data['current']['weathercode']
     );
 }
@@ -78,7 +82,7 @@ if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source']
                         <p>📍 <strong>Location:</strong> <?= htmlspecialchars($profile['location'] ?: 'Not set') ?></p>
                         <p>🚜 <strong>Experience:</strong> <?= htmlspecialchars($profile['farming_experience_years'] ?? '0') ?> Years</p>
                         <p>🎯 <strong>Priority:</strong> <?= ucwords(str_replace('_', ' ', $profile['priority'] ?: 'Not set')) ?></p>
-                        <p>🌱 <strong>Soil Type:</strong> <?= ucfirst($profile['soil_type'] ?: 'Unknown') ?></p>
+                        <p>🌱 <strong>Soil Type:</strong> <?= htmlspecialchars($profile['soil_name'] ?? 'Unknown') ?></p>
                         <a href="profile.php" style="color: var(--active-green); font-weight: 600; display: block; margin-top: 10px;">Edit Profile →</a>
                     <?php else: ?>
                         <p>Your profile is incomplete.</p>

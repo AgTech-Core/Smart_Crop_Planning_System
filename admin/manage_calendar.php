@@ -20,30 +20,19 @@ $months_list = [
 
 // --- Handle Add ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
-    $crop_name = trim($_POST['crop_name']);
+    $crop_id = intval($_POST['crop_id']);
     $best_months = isset($_POST['best_months']) ? $_POST['best_months'] : [];
     $possible_months = isset($_POST['possible_months']) ? $_POST['possible_months'] : [];
     $notes = trim($_POST['notes']);
 
-    if ($crop_name && !empty($best_months)) {
-        // Try to find matching crop_id for integrity
-        $crop_id = null;
-        $lookup = $conn->prepare("SELECT crop_id FROM crops WHERE crop_name = ? LIMIT 1");
-        $lookup->bind_param('s', $crop_name);
-        $lookup->execute();
-        $res = $lookup->get_result();
-        if ($c = $res->fetch_assoc()) {
-            $crop_id = $c['crop_id'];
-        }
-        $lookup->close();
-
+    if ($crop_id && !empty($best_months)) {
         // Start Transaction
         $conn->begin_transaction();
         try {
             $stmt = $conn->prepare(
-                "INSERT INTO calendar (crop_name, crop_id, notes) VALUES (?, ?, ?)"
+                "INSERT INTO calendar (crop_id, notes) VALUES (?, ?)"
             );
-            $stmt->bind_param('sis', $crop_name, $crop_id, $notes);
+            $stmt->bind_param('is', $crop_id, $notes);
             $stmt->execute();
             $calendar_id = $conn->insert_id;
             $stmt->close();
@@ -65,13 +54,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $stmt_m->close();
 
             $conn->commit();
-            $success = 'Planting window for "' . htmlspecialchars($crop_name) . '" added successfully.';
+            $success = 'Planting window added successfully.';
         } catch (Exception $e) {
             $conn->rollback();
             $error = 'Failed to add planting window: ' . $e->getMessage();
         }
     } else {
-        $error = 'Crop name and best months are required.';
+        $error = 'Crop and best months are required.';
     }
 }
 
@@ -91,11 +80,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // --- Fetch all calendar entries with normalized months ---
-$query = "SELECT c.*, 
-          (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'best') as best_months,
-          (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'possible') as possible_months
-          FROM calendar c 
-          ORDER BY c.crop_name ASC";
+$query = "SELECT cal.*, cr.crop_name,
+          (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = cal.calendar_id AND month_type = 'best') as best_months,
+          (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = cal.calendar_id AND month_type = 'possible') as possible_months
+          FROM calendar cal
+          JOIN crops cr ON cal.crop_id = cr.crop_id
+          ORDER BY cr.crop_name ASC";
 $calendar_result = $conn->query($query);
 $calendar_entries = [];
 if ($calendar_result) {
@@ -141,8 +131,15 @@ function format_months($csv, $list) {
         <input type="hidden" name="action" value="add">
         <div class="form-grid" style="display: block;">
           <div style="margin-bottom: 20px;">
-            <label for="crop_name">Crop Name *</label>
-            <input type="text" name="crop_name" id="crop_name" placeholder="e.g. Rice" required style="width: 100%; max-width: 400px;">
+            <label for="crop_id">Select Crop *</label>
+            <select name="crop_id" id="crop_id" required style="width: 100%; max-width: 400px; padding: 10px; border-radius: 6px; border: 1px solid #ddd;">
+              <option value="">-- Select Crop --</option>
+              <?php
+                $cr = $conn->query('SELECT crop_id, crop_name FROM crops ORDER BY crop_name');
+                while ($c = $cr->fetch_assoc()):  ?>
+                  <option value="<?= $c['crop_id'] ?>"><?= htmlspecialchars($c['crop_name']) ?></option>
+              <?php endwhile; ?>
+            </select>
           </div>
 
           <div style="margin-bottom: 20px;">

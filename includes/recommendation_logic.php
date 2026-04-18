@@ -50,7 +50,7 @@ function getAlertLevel($weathercode) {
 /**
  * Main Recommendation Logic
  */
-function get_recommendation($soil, $water, $weathercode) {
+function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     global $conn;
 
     $season = getSeason();
@@ -76,14 +76,8 @@ function get_recommendation($soil, $water, $weathercode) {
     }
 
     // -------------------------------------------------------
-    // Fetch soil and water IDs from DB
+    // soil and water IDs are now passed directly from profile
     // -------------------------------------------------------
-
-    $st_res = mysqli_query($conn, "SELECT id FROM soil_types WHERE LOWER(type_name) = LOWER('$soil') LIMIT 1");
-    $user_soil_id = ($st_res && $row = mysqli_fetch_assoc($st_res)) ? $row['id'] : null;
-
-    $ws_res = mysqli_query($conn, "SELECT id FROM water_sources WHERE LOWER(source_name) = LOWER('$water') LIMIT 1");
-    $user_water_id = ($ws_res && $row = mysqli_fetch_assoc($ws_res)) ? $row['id'] : null;
 
     // -------------------------------------------------------
     // WARNING: Heavy rain — only rain-tolerant crops
@@ -180,14 +174,14 @@ function get_recommendation($soil, $water, $weathercode) {
             "match_water_id" => $user_water_id
         ];
     } else {
-        // Fallback to Rice (ID 2) if no specific matches found
         return [
-            "top"          => "Rice (Seasonal Fallback)",
-            "top_id"       => 2,
-            "alternatives" => [["id" => 2, "name" => "Rice"]],
+            "top"          => "none",
+            "top_id"       => null,
+            "alternatives" => [],
             "season"       => $season,
             "weather"      => $weather_desc,
-            "alert_level"  => "normal"
+            "alert_level"  => "normal",
+            "reason"       => "No results match your soil type and water source for this month's conditions."
         ];
     }
 }

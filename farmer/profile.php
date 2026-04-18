@@ -17,11 +17,20 @@ $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $profile = $stmt->get_result()->fetch_assoc();
 
+// Fetch lookup options for dropdowns
+$soil_options = [];
+$res = $conn->query("SELECT id, type_name FROM soil_types ORDER BY type_name ASC");
+while($row = $res->fetch_assoc()) $soil_options[] = $row;
+
+$water_options = [];
+$res = $conn->query("SELECT id, source_name FROM water_sources ORDER BY source_name ASC");
+while($row = $res->fetch_assoc()) $water_options[] = $row;
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $farm_size        = trim($_POST['farm_size']       ?? '');
-    $soil_type        = trim($_POST['soil_type']        ?? '');
-    $water_source     = trim($_POST['water_source']     ?? '');
+    $soil_type_id     = !empty($_POST['soil_type_id']) ? intval($_POST['soil_type_id']) : null;
+    $water_source_id  = !empty($_POST['water_source_id']) ? intval($_POST['water_source_id']) : null;
     $location         = trim($_POST['location']         ?? '');
     $current_crops    = trim($_POST['current_crops']    ?? '');
     $past_crops       = trim($_POST['past_crops']       ?? '');
@@ -38,8 +47,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt = $conn->prepare("
             UPDATE farmer_profiles 
             SET land_area_hectares = ?, 
-                soil_type = ?, 
-                water_source = ?, 
+                soil_type_id = ?, 
+                water_source_id = ?, 
                 location = ?, 
                 current_crops = ?, 
                 past_crops = ?, 
@@ -50,9 +59,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 updated_at = NOW() 
             WHERE user_id = ?
         ");
-        // Types: 10 strings, 1 integer for the WHERE clause
-        $stmt->bind_param("ssssssssssi", 
-            $farm_size, $soil_type, $water_source, $location, 
+        // Types: 1 string, 2 ints, 7 strings, 1 int for WHERE
+        $stmt->bind_param("siisssssssi", 
+            $farm_size, $soil_type_id, $water_source_id, $location, 
             $current_crops, $past_crops, $failed_crops, 
             $budget_range, $exp_years_db, $priority, $user_id
         );
@@ -60,14 +69,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // INSERT NEW
         $stmt = $conn->prepare("
             INSERT INTO farmer_profiles 
-            (user_id, land_area_hectares, soil_type, water_source, location, 
+            (user_id, land_area_hectares, soil_type_id, water_source_id, location, 
              current_crops, past_crops, failed_crops, budget_range, 
              farming_experience_years, priority) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
-        // Types: 1 integer (user_id), 10 strings
-        $stmt->bind_param("issssssssss", 
-            $user_id, $farm_size, $soil_type, $water_source, $location, 
+        // Types: 1 integer, 1 string, 2 ints, 7 strings
+        $stmt->bind_param("isiisssssss", 
+            $user_id, $farm_size, $soil_type_id, $water_source_id, $location, 
             $current_crops, $past_crops, $failed_crops, 
             $budget_range, $exp_years_db, $priority
         );
@@ -144,18 +153,22 @@ input[type="text"], select {
                            placeholder="e.g. 2.5">
 
                     <label>Soil Type</label>
-                    <select name="soil_type">
+                    <select name="soil_type_id">
                         <option value="">-- Select --</option>
-                        <?php foreach (['clay'=>'Clay','sandy'=>'Sandy','loam'=>'Loam'] as $val=>$lbl): ?>
-                            <option value="<?= $val ?>" <?= (strtolower($profile['soil_type'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php foreach ($soil_options as $opt): ?>
+                            <option value="<?= $opt['id'] ?>" <?= (intval($profile['soil_type_id'] ?? 0)) === intval($opt['id']) ? 'selected' : '' ?>>
+                                <?= ucfirst(htmlspecialchars($opt['type_name'])) ?>
+                            </option>
                         <?php endforeach; ?>
                     </select>
 
                     <label>Water Source</label>
-                    <select name="water_source">
+                    <select name="water_source_id">
                         <option value="">-- Select --</option>
-                        <?php foreach (['irrigation'=>'Irrigation','rain'=>'Rainfall','both'=>'Both'] as $val=>$lbl): ?>
-                            <option value="<?= $val ?>" <?= (strtolower($profile['water_source'] ?? '')) === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                        <?php foreach ($water_options as $opt): ?>
+                            <option value="<?= $opt['id'] ?>" <?= (intval($profile['water_source_id'] ?? 0)) === intval($opt['id']) ? 'selected' : '' ?>>
+                                <?= ucfirst(htmlspecialchars($opt['source_name'])) ?>
+                            </option>
                         <?php endforeach; ?>
                     </select>
 

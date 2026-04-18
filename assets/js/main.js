@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* ── Mobile Menu Toggle ──────────────────────────────────── */
     const menuToggle = document.getElementById('menuToggle');
-    const mobileMenu = document.getElementById('mobile-menu');
+    const mobileMenu = document.getElementById('mobileMenu');
 
     if (menuToggle && mobileMenu) {
         menuToggle.addEventListener('click', (e) => {
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /* ── Navbar Scroll State ─────────────────────────────────── */
+    /* ── Navbar Scroll State (adds shadow when scrolled) ─────── */
     const navbar = document.querySelector('.navbar');
     if (navbar) {
         const onScroll = () => {
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 entries.forEach(entry => {
                     if (entry.isIntersecting) {
                         entry.target.classList.add('visible');
-                        observer.unobserve(entry.target); // animate once
+                        observer.unobserve(entry.target);
                     }
                 });
             },
@@ -72,11 +72,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* ── Active Nav Link Highlight on Scroll ─────────────────── */
     const sections = document.querySelectorAll('section[id]');
-    const navLinks = document.querySelectorAll('.nav-links a, #mobile-menu a');
+    const navLinks = document.querySelectorAll('.nav-links a, #mobileMenu a');
 
     if (sections.length && navLinks.length) {
         const highlightNav = () => {
-            const scrollY = window.scrollY + 120;
+            const scrollY = window.scrollY + 80;
             let currentId = '';
 
             sections.forEach(section => {
@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const cy = rect.top + rect.height / 2;
             const dx = (e.clientX - cx) / (rect.width / 2);
             const dy = (e.clientY - cy) / (rect.height / 2);
-            card.style.transform = `translateY(-8px) rotateX(${-dy * 4}deg) rotateY(${dx * 4}deg)`;
+            card.style.transform = `translateY(-6px) rotateX(${-dy * 4}deg) rotateY(${dx * 4}deg)`;
         });
 
         card.addEventListener('mouseleave', () => {
@@ -112,14 +112,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /* ── Smooth Scroll for anchor links ─────────────────────── */
+    const NAV_HEIGHT = 64; // matches the navbar height in CSS
+
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', (e) => {
-            const target = document.querySelector(anchor.getAttribute('href'));
+            const href = anchor.getAttribute('href');
+            if (href === '#') return; // skip empty anchors
+            const target = document.querySelector(href);
             if (target) {
                 e.preventDefault();
-                const offset = parseInt(getComputedStyle(document.documentElement)
-                    .getPropertyValue('--nav-height')) || 80;
-                const top = target.getBoundingClientRect().top + window.scrollY - offset;
+                const top = target.getBoundingClientRect().top + window.scrollY - NAV_HEIGHT;
                 window.scrollTo({ top, behavior: 'smooth' });
             }
         });

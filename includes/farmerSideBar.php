@@ -39,7 +39,7 @@ $active_page = isset($active_page) ? $active_page : '';
     </nav>
     
     <div class="sidebar-footer">
-        <a href="../farmer/logout.php" class="nav-item logout">
+        <a href="../loginForm/logout.php" class="nav-item logout">
             <span class="nav-icon">🚪</span>
             <span class="nav-label">Logout</span>
         </a>

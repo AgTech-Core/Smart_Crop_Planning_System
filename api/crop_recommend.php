@@ -14,8 +14,13 @@ if (!isset($_SESSION['user_id'])) {
 
 $user_id = $_SESSION['user_id'];
 
-// 2. Get farmer profile - FIX TABLE NAME: farmer_profiles
-$stmt = $conn->prepare("SELECT * FROM farmer_profiles WHERE user_id = ?");
+// 2. Get farmer profile - FETCH IDs AND NAMES
+$q = "SELECT fp.soil_type_id, fp.water_source_id, st.type_name as soil_name, ws.source_name as water_name 
+      FROM farmer_profiles fp
+      LEFT JOIN soil_types st ON fp.soil_type_id = st.id
+      LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
+      WHERE fp.user_id = ?";
+$stmt = $conn->prepare($q);
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $farmer = $stmt->get_result()->fetch_assoc();
@@ -24,16 +29,22 @@ if (!$farmer) {
     exit('Profile not found. Please complete your profile first.');
 }
 
-$soil = $farmer['soil_type'];
-$water = $farmer['water_source'];
+$soil_id  = $farmer['soil_type_id']  ?? null;
+$water_id = $farmer['water_source_id'] ?? null;
+$soil     = $farmer['soil_name']       ?? 'Unknown';
+$water    = $farmer['water_name']      ?? 'Unknown';
+
+if (!$soil_id || !$water_id) {
+    exit('Profile incomplete. Please set your soil type and water source in your profile first.');
+}
 
 // 3. Get weather - Include get_weather.php and use its $data variable
 include_once "get_weather.php"; 
 // The variable in get_weather.php is $data
 $weathercode = $data['current']['weathercode'] ?? 0;
 
-// 4. Get recommendation - This now queries the DB
-$rec = get_recommendation($soil, $water, $weathercode);
+// 4. Get recommendation - This now queries the DB using IDs
+$rec = get_recommendation($soil_id, $water_id, $weathercode);
 
 $top = $rec['top'];
 $season = $rec['season'];

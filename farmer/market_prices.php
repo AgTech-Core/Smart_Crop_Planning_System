@@ -3,7 +3,7 @@ include '../includes/db_connect.php';
 session_start();
 
 if (!isset($_SESSION['user_id'])) {
-    header("Location: ../farmer/login.php");
+    header("Location: ../loginForm/login.php");
     exit();
 }
 
@@ -64,4 +64,4 @@ if (!$result) {
     </main>
 </div>
 
-<?php require_once '../includes/footer.php'; ?>
+<?php require_once '../includes/footer.php'; ?>

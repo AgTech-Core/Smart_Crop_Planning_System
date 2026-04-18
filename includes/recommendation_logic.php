@@ -16,86 +16,172 @@ function getSeason() {
 /**
  * Map Open-Meteo weather codes to conditions
  */
-function getWeatherCondition($weathercode) {
-    if ($weathercode == 0) return "sunny";
-    if ($weathercode >= 1 && $weathercode <= 3) return "partly cloudy";
-    if ($weathercode == 45 || $weathercode == 48) return "foggy";
-    if ($weathercode >= 51 && $weathercode <= 55) return "drizzle";
-    if ($weathercode >= 61 && $weathercode <= 65) return "rain";
-    if ($weathercode >= 80 && $weathercode <= 82) return "rain";
-    if ($weathercode == 95) return "thunderstorm";
-    return "unknown";
+if (!function_exists('getWeatherCondition')) {
+    function getWeatherCondition($code) {
+        if ($code == 0) return "Clear sky ☀️";
+        if (in_array($code, [1,2,3])) return "Partly cloudy ⛅";
+        if (in_array($code, [45,48])) return "Foggy 🌫️";
+        if (in_array($code, [51,53,55])) return "Drizzle 🌦️";
+        if (in_array($code, [61,63,65])) return "Rain 🌧️";
+        if (in_array($code, [71,73,75])) return "Snow ❄️";
+        if (in_array($code, [80,81,82])) return "Rain showers 🌧️";
+        if ($code == 95) return "Thunderstorm ⛈️";
+        return "Unknown";
+    }
+}
+
+/**
+ * Get Alert Level from weather code (Julia's alert logic)
+ * Returns: 'danger', 'warning', or 'normal'
+ */
+function getAlertLevel($weathercode) {
+    // DANGER — Thunderstorm or heavy rain showers
+    if ($weathercode == 95 || $weathercode == 82) {
+        return 'danger';
+    }
+    // WARNING — Moderate rain, rain showers, drizzle
+    if (in_array($weathercode, [61, 63, 65, 80, 81])) {
+        return 'warning';
+    }
+    // NORMAL — Everything else
+    return 'normal';
 }
 
 /**
  * Main Recommendation Logic
  */
-function get_recommendation($soil, $water, $weathercode) {
+function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     global $conn;
-    
+
     $season = getSeason();
     $weather_desc = getWeatherCondition($weathercode);
+    $alert_level = getAlertLevel($weathercode);
     $month_now = date('n');
 
-    // Fetch the IDs for the user's specific soil and water profile
-    $st_res = mysqli_query($conn, "SELECT id FROM soil_types WHERE LOWER(type_name) = LOWER('$soil') LIMIT 1");
-    $user_soil_id = ($st_res && $row = mysqli_fetch_assoc($st_res)) ? $row['id'] : null;
+    // -------------------------------------------------------
+    // ALERT AWARENESS — Week 4 Addition
+    // -------------------------------------------------------
 
-    $ws_res = mysqli_query($conn, "SELECT id FROM water_sources WHERE LOWER(source_name) = LOWER('$water') LIMIT 1");
-    $user_water_id = ($ws_res && $row = mysqli_fetch_assoc($ws_res)) ? $row['id'] : null;
+    // DANGER: Storm detected — do not recommend anything
+    if ($alert_level === 'danger') {
+        return [
+            "top"          => "none",
+            "top_id"       => null,
+            "alternatives" => [],
+            "season"       => $season,
+            "weather"      => $weather_desc,
+            "alert_level"  => "danger",
+            "reason"       => "Storm detected in your area. Not safe to plant this week. Please wait for the weather to clear."
+        ];
+    }
 
-    // A crop is recommended if:
-    // 1. It is in the planting calendar for THIS month AND
-    // 2. (The user's soil is listed in its Relational Soil Requirements OR its Soil Requirements are globally empty/null) AND
-    // 3. (The user's water is listed in its Relational Water Requirements OR its Water Requirements are globally empty/null OR user has 'both')
+    // -------------------------------------------------------
+    // soil and water IDs are now passed directly from profile
+    // -------------------------------------------------------
+
+    // -------------------------------------------------------
+    // WARNING: Heavy rain — only rain-tolerant crops
+    // -------------------------------------------------------
+
+    if ($alert_level === 'warning') {
+        $query = "
+            SELECT DISTINCT c.crop_id, c.crop_name
+            FROM crops c
+            JOIN calendar cal ON c.crop_id = cal.crop_id
+            JOIN calendar_months cm ON cal.calendar_id = cm.calendar_id
+            LEFT JOIN crop_soil_requirements csr ON c.crop_id = csr.crop_id
+            LEFT JOIN crop_water_requirements cwr ON c.crop_id = cwr.crop_id
+            WHERE cm.month_at = ?
+            AND (csr.soil_type_id IS NULL OR csr.soil_type_id = ?)
+            AND (cwr.water_source_id IS NULL OR cwr.water_source_id = ? OR ? = (SELECT id FROM water_sources WHERE source_name = 'both'))
+            AND c.rain_tolerant = 1
+        ";
+
+        $stmt = $conn->prepare($query);
+        $stmt->bind_param("iiii", $month_now, $user_soil_id, $user_water_id, $user_water_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        $recommended = [];
+        while ($row = $result->fetch_assoc()) {
+            $recommended[] = [
+                'id'   => $row['crop_id'],
+                'name' => $row['crop_name']
+            ];
+        }
+
+        if (!empty($recommended)) {
+            return [
+                "top"          => $recommended[0]['name'],
+                "top_id"       => $recommended[0]['id'],
+                "alternatives" => $recommended,
+                "season"       => $season,
+                "weather"      => $weather_desc,
+                "alert_level"  => "warning",
+                "reason"       => "Heavy rain expected — only crops that can withstand wet conditions are shown."
+            ];
+        } else {
+            return [
+                "top"          => "none",
+                "top_id"       => null,
+                "alternatives" => [],
+                "season"       => $season,
+                "weather"      => $weather_desc,
+                "alert_level"  => "warning",
+                "reason"       => "Heavy rain expected and no rain-tolerant crops match your profile this month. Consider waiting for better conditions."
+            ];
+        }
+    }
+
+    // -------------------------------------------------------
+    // NORMAL: original Week 3 logic runs here
+    // -------------------------------------------------------
 
     $query = "
         SELECT DISTINCT c.crop_id, c.crop_name 
         FROM crops c
         JOIN calendar cal ON c.crop_id = cal.crop_id
         JOIN calendar_months cm ON cal.calendar_id = cm.calendar_id
-        
-        -- Left Join to requirements to allow for 'null/empty' means 'any'
         LEFT JOIN crop_soil_requirements csr ON c.crop_id = csr.crop_id
         LEFT JOIN crop_water_requirements cwr ON c.crop_id = cwr.crop_id
-        
         WHERE cm.month_at = ?
         AND (csr.soil_type_id IS NULL OR csr.soil_type_id = ?)
         AND (cwr.water_source_id IS NULL OR cwr.water_source_id = ? OR ? = (SELECT id FROM water_sources WHERE source_name = 'both'))
     ";
 
     $stmt = $conn->prepare($query);
-    // User Water Source 'both' handles any requirement, so we check if the user's water_id is the ID for 'both'
     $stmt->bind_param("iiii", $month_now, $user_soil_id, $user_water_id, $user_water_id);
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     $recommended = [];
     while ($row = $result->fetch_assoc()) {
         $recommended[] = [
-            'id' => $row['crop_id'],
+            'id'   => $row['crop_id'],
             'name' => $row['crop_name']
         ];
     }
 
     if (!empty($recommended)) {
         return [
-            "top" => $recommended[0]['name'],
-            "top_id" => $recommended[0]['id'],
+            "top"          => $recommended[0]['name'],
+            "top_id"       => $recommended[0]['id'],
             "alternatives" => $recommended,
-            "season" => $season,
-            "weather" => $weather_desc,
-            "match_soil_id" => $user_soil_id,
+            "season"       => $season,
+            "weather"      => $weather_desc,
+            "alert_level"  => "normal",
+            "match_soil_id"  => $user_soil_id,
             "match_water_id" => $user_water_id
         ];
     } else {
-        // Fallback to Rice (ID 2) if no specific matches found
         return [
-            "top" => "Rice (Seasonal Fallback)",
-            "top_id" => 2,
-            "alternatives" => [["id" => 2, "name" => "Rice"]],
-            "season" => $season,
-            "weather" => $weather_desc
+            "top"          => "none",
+            "top_id"       => null,
+            "alternatives" => [],
+            "season"       => $season,
+            "weather"      => $weather_desc,
+            "alert_level"  => "normal",
+            "reason"       => "No results match your soil type and water source for this month's conditions."
         ];
     }
 }

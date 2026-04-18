@@ -19,8 +19,8 @@ $sql = "
         fp.profile_id,
         fp.location,
         fp.land_area_hectares,
-        fp.soil_type,
-        fp.water_source,
+        st.type_name as soil_type,
+        ws.source_name as water_source,
         fp.current_crops,
         fp.past_crops,
         fp.failed_crops,
@@ -30,6 +30,8 @@ $sql = "
         fp.updated_at
     FROM users u
     LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id
+    LEFT JOIN soil_types st ON fp.soil_type_id = st.id
+    LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
     WHERE u.role = 'farmer'
 ";
 

@@ -48,12 +48,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $mail->isSMTP();
                 $mail->Host       = 'smtp.gmail.com';
                 $mail->SMTPAuth   = true;
-                $mail->Username   = 'your-email@gmail.com';   // <-- replace
-                $mail->Password   = 'your-app-password';      // <-- replace (use Gmail App Password)
+                $mail->Username   = 'christianglanz1234@gmail.com';   // <-- replace
+                $mail->Password = 'yrhyyghivgkbceeh';     // <-- replace (use Gmail App Password)
                 $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
                 $mail->Port       = 587;
 
-                $mail->setFrom('your-email@gmail.com', 'Smart Crop Planning System');
+                $mail->setFrom('christianglanz1234@gmail.com', 'Smart Crop Planning System');
                 $mail->addAddress($email);
 
                 $mail->isHTML(true);

@@ -18,12 +18,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($password !== $confirm_password) {
         $error = "Passwords do not match.";
     } else {
-        // Here you would hash the password and update the database
-        // $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-        // $email = $_SESSION['reset_email'];
-        // UPDATE users SET password = ?, reset_code = NULL WHERE email = ?
-        
-        $success = "Password has been reset successfully! You can now login.";
+        require_once __DIR__ . '/../config.php';
+$conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+
+$hashed_password = password_hash($password, PASSWORD_DEFAULT);
+$email = $_SESSION['reset_email'];
+
+$stmt = mysqli_prepare($conn, "UPDATE users SET password = ?, reset_code = NULL WHERE email = ?");
+mysqli_stmt_bind_param($stmt, "ss", $hashed_password, $email);
+mysqli_stmt_execute($stmt);
+
+$success = "Password has been reset successfully! You can now login.";
         unset($_SESSION['reset_email']);
         unset($_SESSION['reset_code_verified']);
     }

@@ -22,12 +22,18 @@ $water = 'unknown';
 // Check if farmer_profiles table exists
 $table_check = $conn->query("SHOW TABLES LIKE 'farmer_profiles'");
 if ($table_check && $table_check->num_rows > 0) {
-    $stmt = $conn->prepare("SELECT * FROM farmer_profiles WHERE user_id = ?");
+    $stmt = $conn->prepare("
+        SELECT p.*, s.type_name as soil_type_name, w.source_name as water_source_name 
+        FROM farmer_profiles p
+        LEFT JOIN soil_types s ON p.soil_type_id = s.id
+        LEFT JOIN water_sources w ON p.water_source_id = w.id
+        WHERE p.user_id = ?
+    ");
     if ($stmt) {
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
-        if ($result) {
+        if ($result && $result->num_rows > 0) {
             $profile = $result->fetch_assoc();
         }
         $stmt->close();
@@ -52,12 +58,15 @@ if (!$profile) {
     return; // Stop execution here
 }
 
-$soil = $profile['soil_type'] ?? 'unknown';
-$water = $profile['water_source'] ?? 'unknown';
+$soil_id = $profile['soil_type_id'] ?? 0;
+$water_id = $profile['water_source_id'] ?? 0;
+$soil = $profile['soil_type_name'] ?? 'unknown';
+$water = $profile['water_source_name'] ?? 'unknown';
 
 // 3. Get weather - Include get_weather.php with error handling
 $weathercode = 0;
 $data = null;
+$current_user_location = $profile['location'] ?? '';
 
 if (file_exists("../api/get_weather.php")) {
     include_once "../api/get_weather.php";
@@ -72,7 +81,7 @@ if (file_exists("../api/get_weather.php")) {
 
 // 4. Get recommendation - Check if function exists
 if (function_exists('get_recommendation')) {
-    $rec = get_recommendation($soil, $water, $weathercode);
+    $rec = get_recommendation($soil_id, $water_id, $weathercode);
 } else {
     $rec = [
         'top' => 'System Error',
@@ -96,12 +105,16 @@ if (isset($rec['top_id']) && $rec['top_id'] > 0 && isset($rec['top']) && $rec['t
     $weath  = $rec['weather'] ?? '';
     $seas   = $rec['season'] ?? '';
 
+    // Strip known emojis so it matches the DB ENUM perfectly
+    $emojis = ['☀️', '⛅', '🌫️', '🌦️', '🌧️', '❄️', '⛈️'];
+    $clean_weather = trim(str_replace($emojis, '', $weath));
+
     $hist_stmt = $conn->prepare("
         INSERT INTO crop_history (farmer_id, crop_id, match_soil_id, match_water_id, match_weather, match_season) 
         VALUES (?, ?, ?, ?, ?, ?)");
     
     if ($hist_stmt) {
-        $hist_stmt->bind_param("iiiiss", $user_id, $top_id, $s_id, $w_id, $weath, $seas);
+        $hist_stmt->bind_param("iiiiss", $user_id, $top_id, $s_id, $w_id, $clean_weather, $seas);
         $hist_stmt->execute();
         $hist_stmt->close();
     }

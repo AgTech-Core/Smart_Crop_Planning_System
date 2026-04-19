@@ -25,6 +25,8 @@
     --text-primary: #1a2e1a;
     --text-secondary: #6b7a6b;
     --text-muted: #9aaa9a;
+    --border: #e0e0e0;
+    --muted: #6b7280;
 }
 
 /* ── Body & Root Layout ───────────────────────────────────── */
@@ -34,6 +36,11 @@ body.admin-panel {
     font-family: 'DM Sans', 'Inter', sans-serif !important;
     margin: 0;
     padding: 0;
+
+    /* FIX: gives body a height context so footer can be pushed down */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
 }
 
 body.farmer-panel *,
@@ -531,6 +538,42 @@ p.muted {
     padding: 11px;
 }
 
+/* ── Site Footer ──────────────────────────────────────────── */
+.site-footer {
+    background: #f9fafb;
+    border-top: 1px solid var(--border, #e0e0e0);
+    margin-top: auto;
+    padding: 18px 24px;
+}
+
+.site-footer__inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: var(--muted, #6b7280);
+}
+
+.site-footer__brand {
+    font-weight: 600;
+    color: #2d6a00;
+    letter-spacing: -0.2px;
+}
+
+.site-footer__divider {
+    color: var(--border, #e0e0e0);
+    user-select: none;
+}
+
+.site-footer__powered {
+    font-style: italic;
+}
+
 /* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 1024px) {
     .stats-grid {
@@ -580,25 +623,32 @@ p.muted {
     .stats-grid {
         grid-template-columns: 1fr;
     }
+
+    .site-footer__inner {
+        flex-direction: column;
+        gap: 4px;
+        text-align: center;
+    }
+
+    .site-footer__divider {
+        display: none;
+    }
 }
 
-/* Table Wrapper */
+/* ── Table ────────────────────────────────────────────────── */
 .table-wrapper {
     overflow-x: auto;
     margin-top: 10px;
 }
 
-/* Table Base */
 .market-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 14px;
 }
 
-/* Header */
 .market-table thead {
     background: #2c6e49;
-    /* matches your green tone */
     color: #ffffff;
 }
 
@@ -609,13 +659,11 @@ p.muted {
     font-size: 13px;
 }
 
-/* Body */
 .market-table td {
     padding: 14px 16px;
     color: var(--text-primary);
 }
 
-/* Row styling */
 .market-table tbody tr {
     background: #f7f8f5;
     border-bottom: 1px solid #eceee9;
@@ -625,13 +673,976 @@ p.muted {
     background: #eef1eb;
 }
 
-/* Hover (subtle like your cards) */
 .market-table tbody tr:hover {
     background: #e4e9e1;
 }
 
-/* Price highlight */
 .market-table .price {
     color: var(--sidebar-accent);
     font-weight: 600;
+}
+
+/* ── Profile Form ─────────────────────────────────────────── */
+.profile-card {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+}
+
+.form-section {
+    padding: 28px 32px;
+    border-bottom: 1px solid #f0f0ec;
+}
+
+.form-section:last-of-type {
+    border-bottom: none;
+}
+
+.section-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--sidebar-accent);
+    margin: 0 0 20px;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.field input,
+.field select {
+    height: 42px;
+    padding: 0 14px;
+    border: 1.5px solid #e0e4dc;
+    border-radius: 9px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text-primary);
+    background: #fafafa;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a6b' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+    cursor: pointer;
+}
+
+.field input:focus,
+.field select:focus {
+    border-color: var(--sidebar-accent);
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(93, 184, 90, 0.12);
+}
+
+.field input::placeholder {
+    color: #b0bdb0;
+    font-weight: 400;
+}
+
+/* ── Goal Radio Pills ─────────────────────────────────────── */
+.goal-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.goal-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 9px;
+    border: 1.5px solid #e0e4dc;
+    background: #fafafa;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s;
+    user-select: none;
+}
+
+.goal-option input[type="radio"] {
+    display: none;
+}
+
+.goal-option:hover {
+    border-color: var(--sidebar-accent);
+    color: var(--text-primary);
+}
+
+.goal-option.selected {
+    border-color: var(--sidebar-accent);
+    background: #eaf4ea;
+    color: #1a6e18;
+    font-weight: 600;
+    box-shadow: 0 0 0 3px rgba(93, 184, 90, 0.12);
+}
+
+/* ── Form Footer (submit row) ─────────────────────────────── */
+.form-footer {
+    padding: 22px 32px;
+    background: #f9faf7;
+    border-top: 1px solid #f0f0ec;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.btn-primary {
+    height: 44px;
+    padding: 0 28px;
+    background: var(--sidebar-accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 2px 8px rgba(93, 184, 90, 0.3);
+}
+
+.btn-primary:hover {
+    background: #4ea84b;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(93, 184, 90, 0.35);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+/* ── Profile Alert Messages ───────────────────────────────── */
+.alert-success,
+.alert-error {
+    padding: 13px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 20px;
+}
+
+.alert-success {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #c8e6c9;
+}
+
+.alert-error {
+    background: #fdecea;
+    color: #c62828;
+    border: 1px solid #f5c6cb;
+}
+
+/* ── Profile Responsive ───────────────────────────────────── */
+@media (max-width: 768px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .form-section {
+        padding: 20px 18px;
+    }
+
+    .form-footer {
+        padding: 18px;
+        justify-content: stretch;
+    }
+
+    .btn-primary {
+        width: 100%;
+    }
+
+    .goal-group {
+        flex-direction: column;
+    }
+
+    .goal-option {
+        justify-content: center;
+    }
+}
+
+/* ================================================================
+   Recommendations Page
+   ================================================================ */
+
+/* ── Page Intro ───────────────────────────────────────────── */
+.page-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin: -16px 0 24px;
+}
+
+/* ── Alert States ─────────────────────────────────────────── */
+.alert-danger {
+    background: #fff0f0;
+    border: 1px solid #ffc9c9;
+    border-left: 4px solid #e53935;
+    border-radius: var(--card-radius);
+    padding: 28px 32px;
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.alert-danger-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+.alert-danger-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #c62828;
+    margin: 0 0 8px;
+    font-family: 'DM Serif Display', serif;
+}
+
+.alert-danger-text {
+    font-size: 14px;
+    color: #6b7a6b;
+    margin: 0 0 8px;
+}
+
+.alert-danger-small {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.alert-warning {
+    background: #fffde7;
+    border: 1px solid #ffe082;
+    border-left: 4px solid #f9a825;
+    border-radius: var(--card-radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.alert-warning-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.alert-warning-title {
+    font-weight: 700;
+    color: #795548;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.alert-warning-text {
+    color: #6b7a6b;
+    margin: 0;
+}
+
+/* ── Recs Top Grid (Hero + Diagnostics) ──────────────────── */
+.recs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+/* ── Hero Card ────────────────────────────────────────────── */
+.hero-card {
+    background: var(--sidebar-bg);
+    border-radius: var(--card-radius);
+    padding: 28px 28px 24px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 16px;
+}
+
+.hero-card-bg {
+    position: absolute;
+    right: -10px;
+    top: -10px;
+    font-size: 100px;
+    opacity: 0.07;
+    pointer-events: none;
+    user-select: none;
+    line-height: 1;
+}
+
+.hero-header {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--sidebar-accent);
+    margin-bottom: 14px;
+}
+
+.hero-label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    display: block;
+    margin-bottom: 6px;
+}
+
+.hero-crop {
+    font-size: 28px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 20px;
+    font-family: 'DM Serif Display', serif;
+    letter-spacing: -0.5px;
+}
+
+.hero-stats {
+    display: flex;
+    gap: 20px;
+}
+
+.hero-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.hero-stat small {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.hero-stat strong {
+    font-size: 14px;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* ── Dashboard Card (shared wrapper) ─────────────────────── */
+.dashboard-card {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+.dashboard-card:last-child {
+    margin-bottom: 0;
+}
+
+.card-header {
+    padding: 16px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    border-bottom: 1px solid #f0f0ec;
+}
+
+.card-body {
+    padding: 16px 20px;
+}
+
+.card-footer {
+    padding: 12px 20px;
+    border-top: 1px solid #f0f0ec;
+    background: #f9faf7;
+}
+
+.link-update {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sidebar-accent);
+    text-decoration: none;
+}
+
+.link-update:hover {
+    text-decoration: underline;
+}
+
+/* ── Diagnostic Rows ──────────────────────────────────────── */
+.diagnostic-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f5f5f2;
+    font-size: 13.5px;
+}
+
+.diagnostic-row:last-child {
+    border-bottom: none;
+}
+
+.diagnostic-label {
+    color: var(--text-secondary);
+}
+
+.diagnostic-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: #eaf4ea;
+    color: #1a6e18;
+}
+
+.diagnostic-badge.badge-warning {
+    background: #fff8e1;
+    color: #795548;
+}
+
+/* ── Alternatives ─────────────────────────────────────────── */
+.alt-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f5f5f2;
+}
+
+.alt-item:last-child {
+    border-bottom: none;
+}
+
+.alt-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.alt-icon {
+    font-size: 16px;
+}
+
+.alt-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.alt-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 20px;
+    background: #f0f0ec;
+    color: var(--text-muted);
+    letter-spacing: 0.2px;
+}
+
+/* ── History Table ────────────────────────────────────────── */
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.history-table th {
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid #f0f0ec;
+}
+
+.history-table td {
+    padding: 10px 10px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid #f8f8f5;
+    vertical-align: top;
+}
+
+.history-table tr:last-child td {
+    border-bottom: none;
+}
+
+.history-crop-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.history-date {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* ── Empty State ──────────────────────────────────────────── */
+.empty-state {
+    padding: 20px 0;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+/* ── Crop Cards Grid ──────────────────────────────────────── */
+.crop-grid-section {
+    margin-top: 8px;
+}
+
+.crop-grid-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 16px;
+}
+
+.crop-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.crop-card {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+    transition: transform 0.18s, box-shadow 0.18s;
+}
+
+.crop-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.09);
+}
+
+/* ── Crop Level Badge ─────────────────────────────────────── */
+.crop-card.level-top {
+    border-top: 3px solid var(--sidebar-accent);
+}
+
+.crop-card.level-good {
+    border-top: 3px solid #81c784;
+}
+
+.crop-card.level-alt {
+    border-top: 3px solid #ffb74d;
+}
+
+.crop-img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+    background: #e8f0e6;
+}
+
+/* Placeholder when no image yet */
+.crop-img-placeholder {
+    width: 100%;
+    height: 180px;
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+}
+
+.crop-body {
+    padding: 18px 20px 20px;
+}
+
+.crop-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.crop-icon {
+    font-size: 16px;
+}
+
+.crop-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+}
+
+.crop-season {
+    font-size: 12px;
+    font-weight: 600;
+    color: #c88a00;
+    margin: 0 0 8px;
+}
+
+.crop-reason {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.55;
+}
+
+/* Level pill on crop card */
+.crop-level-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+}
+
+.crop-level-pill.top {
+    background: #eaf4ea;
+    color: #1a6e18;
+}
+
+.crop-level-pill.good {
+    background: #e8f5e9;
+    color: #388e3c;
+}
+
+.crop-level-pill.alt {
+    background: #fff8e1;
+    color: #795548;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 1024px) {
+    .recs-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .crop-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .crop-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-crop {
+        font-size: 22px;
+    }
+}
+
+/* ================================================================
+   Planting Calendar Page
+   ================================================================ */
+
+/* ── Header ───────────────────────────────────────────────── */
+.pc-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin: -16px 0 20px;
+}
+
+/* ── Indicator Pills ──────────────────────────────────────── */
+.pc-indicators {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.pc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 40px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1.5px solid transparent;
+}
+
+.pc-pill-month {
+    background: #eef4ff;
+    color: #3b5998;
+    border-color: #c3d0f5;
+}
+
+.pc-pill-month strong {
+    color: #2d4ecf;
+}
+
+.pc-pill-wet {
+    background: #e3f2fd;
+    color: #1565c0;
+    border-color: #bbdefb;
+}
+
+.pc-pill-dry {
+    background: #fff8e1;
+    color: #795548;
+    border-color: #ffe082;
+}
+
+/* ── Legend ───────────────────────────────────────────────── */
+.pc-legend {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: var(--card-bg);
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: var(--card-shadow);
+}
+
+.pc-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.legend-best {
+    background: #4caf50;
+}
+
+.legend-possible {
+    background: #ffcc02;
+}
+
+.legend-not {
+    background: #f8bbd0;
+}
+
+.legend-star {
+    font-size: 15px;
+    line-height: 1;
+}
+
+/* ── Calendar Table Wrapper ───────────────────────────────── */
+.pc-table-wrap {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(0, 0, 0, 0.03);
+    overflow-x: auto;
+    margin-bottom: 20px;
+}
+
+/* ── Calendar Table ───────────────────────────────────────── */
+.pc-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+}
+
+/* Header row */
+.pc-table thead tr {
+    background: #f7f8f5;
+    border-bottom: 2px solid #eceee9;
+}
+
+.pc-table th {
+    padding: 12px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-align: center;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.pc-crop-col {
+    text-align: left !important;
+    padding-left: 20px !important;
+    min-width: 140px;
+    color: var(--text-secondary) !important;
+}
+
+/* Current month column highlight */
+.pc-current-col {
+    background: rgba(93, 184, 90, 0.06);
+}
+
+.pc-table thead .pc-current-col {
+    color: var(--sidebar-accent) !important;
+    position: relative;
+}
+
+/* Body rows */
+.pc-table tbody tr {
+    border-bottom: 1px solid #f5f5f2;
+    transition: background 0.12s;
+}
+
+.pc-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.pc-table tbody tr:hover {
+    background: #f9faf7;
+}
+
+/* Farmer's crop row highlight */
+.pc-farmer-row {
+    background: #f5fbf5 !important;
+}
+
+.pc-farmer-row:hover {
+    background: #eef8ee !important;
+}
+
+/* Crop name cell */
+.pc-crop-cell {
+    padding: 10px 10px 10px 20px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.pc-star {
+    font-size: 13px;
+    margin-right: 5px;
+}
+
+/* Month cells */
+.pc-table tbody td {
+    padding: 6px 4px;
+    text-align: center;
+}
+
+/* ── Cell Dot ─────────────────────────────────────────────── */
+.pc-cell {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    margin: 0 auto;
+    transition: transform 0.12s;
+}
+
+.pc-table tbody tr:hover .pc-cell {
+    transform: scale(1.1);
+}
+
+.pc-cell-best {
+    background: #4caf50;
+}
+
+.pc-cell-possible {
+    background: #ffcc02;
+}
+
+.pc-cell-not {
+    background: #f8bbd0;
+}
+
+/* Current month cell gets a ring */
+.pc-current-col .pc-cell {
+    outline: 2px solid rgba(93, 184, 90, 0.5);
+    outline-offset: 2px;
+}
+
+/* ── Season Cards ─────────────────────────────────────────── */
+.pc-season-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.pc-season-card {
+    border-radius: var(--card-radius);
+    padding: 20px 24px;
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(0, 0, 0, 0.03);
+}
+
+.pc-season-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    font-family: 'DM Serif Display', serif;
+}
+
+.pc-season-card p {
+    font-size: 13px;
+    margin: 0;
+}
+
+.pc-season-wet {
+    background: #e3f2fd;
+    border-color: #bbdefb;
+}
+
+.pc-season-wet h3 {
+    color: #1565c0;
+}
+
+.pc-season-wet p {
+    color: #1976d2;
+}
+
+.pc-season-dry {
+    background: #fff8e1;
+    border-color: #ffe082;
+}
+
+.pc-season-dry h3 {
+    color: #795548;
+}
+
+.pc-season-dry p {
+    color: #8d6e63;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .pc-season-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pc-indicators {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .pc-legend {
+        gap: 12px;
+    }
 }

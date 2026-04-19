@@ -33,66 +33,73 @@ if ($result && mysqli_num_rows($result) > 0) {
 if (empty($prices)) {
     $prices = [
         ["crop_name" => "Rice (Well-milled)", "price_per_kg" => 42.00, "updated_at" => "2026-04-08"],
-        ["crop_name" => "Corn (Yellow)", "price_per_kg" => 18.50, "updated_at" => "2026-04-08"],
-        ["crop_name" => "Eggplant", "price_per_kg" => 55.00, "updated_at" => "2026-04-07"],
-        ["crop_name" => "Tomato", "price_per_kg" => 48.00, "updated_at" => "2026-04-07"],
-        ["crop_name" => "Mung Bean", "price_per_kg" => 70.00, "updated_at" => "2026-04-06"],
-        ["crop_name" => "Sweet Potato", "price_per_kg" => 30.00, "updated_at" => "2026-04-08"],
-        ["crop_name" => "Banana (Lakatan)", "price_per_kg" => 35.00, "updated_at" => "2026-04-07"],
-        ["crop_name" => "Coconut (Copra)", "price_per_kg" => 28.00, "updated_at" => "2026-04-06"],
+        ["crop_name" => "Corn (Yellow)",       "price_per_kg" => 18.50, "updated_at" => "2026-04-08"],
+        ["crop_name" => "Eggplant",            "price_per_kg" => 55.00, "updated_at" => "2026-04-07"],
+        ["crop_name" => "Tomato",              "price_per_kg" => 48.00, "updated_at" => "2026-04-07"],
+        ["crop_name" => "Mung Bean",           "price_per_kg" => 70.00, "updated_at" => "2026-04-06"],
+        ["crop_name" => "Sweet Potato",        "price_per_kg" => 30.00, "updated_at" => "2026-04-08"],
+        ["crop_name" => "Banana (Lakatan)",    "price_per_kg" => 35.00, "updated_at" => "2026-04-07"],
+        ["crop_name" => "Coconut (Copra)",     "price_per_kg" => 28.00, "updated_at" => "2026-04-06"],
     ];
 }
 
+$active_page = 'market_prices';
 require_once '../includes/header.php';
 ?>
 
-<div class="page-content">
+        <!-- PAGE CONTENT -->
+        <main class="page-content">
 
-    <h1 class="page-title">Market Prices</h1>
+            <h1 class="page-title">Market Prices</h1>
 
-    <div class="content-card">
-        <h3>Latest Crop Prices</h3>
+            <div class="content-card">
+                <h3>Latest Crop Prices</h3>
 
-        <div class="table-wrapper">
-            <table class="market-table">
-                <thead>
-                    <tr>
-                        <th>Crop Name</th>
-                        <th>Price per kg</th>
-                        <th>Last Updated</th>
-                    </tr>
-                </thead>
+                <div class="table-wrapper">
+                    <table class="market-table">
+                        <thead>
+                            <tr>
+                                <th>Crop Name</th>
+                                <th>Price per kg</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
 
-                <tbody>
-                    <?php
-                    $row_num = 0;
+                        <tbody>
+                            <?php
+                            $row_num = 0;
+                            foreach ($prices as $price):
+                                $row_class = ($row_num % 2 == 0) ? 'row-even' : 'row-odd';
+                            ?>
+                                <tr class="<?= $row_class ?>">
+                                    <td class="cell-crop">
+                                        <?= htmlspecialchars($price['crop_name']) ?>
+                                    </td>
+                                    <td class="cell-price">
+                                        ₱<?= number_format($price['price_per_kg'], 2) ?>
+                                    </td>
+                                    <td class="cell-updated">
+                                        <?= date('M d, Y', strtotime($price['updated_at'])) ?>
+                                    </td>
+                                </tr>
+                            <?php
+                                $row_num++;
+                            endforeach;
+                            ?>
+                        </tbody>
 
-                    foreach ($prices as $price):
-                        $row_class = ($row_num % 2 == 0) ? 'row-even' : 'row-odd';
-                    ?>
-                        <tr class="<?= $row_class ?>">
-                            <td class="cell-crop">
-                                <?= htmlspecialchars($price['crop_name']) ?>
-                            </td>
+                    </table>
+                </div>
+            </div>
 
-                            <td class="cell-price">
-                                ₱<?= number_format($price['price_per_kg'], 2) ?>
-                            </td>
-
-                            <td class="cell-updated">
-                                <?= date('M d, Y', strtotime($price['updated_at'])) ?>
-                            </td>
-                        </tr>
-                    <?php
-                        $row_num++;
-                    endforeach;
-                    ?>
-                </tbody>
-
-            </table>
-        </div>
+        </main>
     </div>
-
 </div>
+
+<script>
+function toggleSidebar() {
+    document.getElementById('sidebarNav').classList.toggle('collapsed');
+}
+</script>
 
 <?php require_once '../includes/footer.php'; ?>

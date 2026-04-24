@@ -1,5 +1,6 @@
 <?php
 // admin/manage_crops.php
+$page_title = 'Manage Crops';
 require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
@@ -95,142 +96,148 @@ $crops_res = mysqli_query($conn, "
 $crops = [];
 while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
 ?>
-<div class="layout">
 
-  <?php $active_page = 'crops'; require_once '../includes/adminSideBar.php'; ?>
+<div class="page-title-box" style="margin-bottom: 28px;">
+    <h1 style="font-size: 28px; font-weight: 700; color: var(--primary-color);">Manage Crops</h1>
+    <p style="color: var(--text-muted); font-size: 14px;">Register and manage crops in the system.</p>
+</div>
 
-  <main class="main">
-    <div class="page-title">
-      <span>Admin / Crops</span>
-      Crop Data
+<?php if ($success): ?>
+    <div style="padding: 16px; background: #eaf4ea; color: #1a6e18; border-radius: 12px; margin-bottom: 24px; border: 1px solid #c8e6c9; font-weight: 600;">
+        ✓ <?= htmlspecialchars($success) ?>
     </div>
+<?php endif; ?>
 
-    <?php if ($success): ?>
-      <div class="alert success"><?= htmlspecialchars($success) ?></div>
-    <?php endif; ?>
-    <?php if ($error): ?>
-      <div class="alert error"><?= htmlspecialchars($error) ?></div>
-    <?php endif; ?>
+<?php if ($error): ?>
+    <div style="padding: 16px; background: #fdecea; color: #c62828; border-radius: 12px; margin-bottom: 24px; border: 1px solid #f5c6cb; font-weight: 600;">
+        ⚠️ <?= htmlspecialchars($error) ?>
+    </div>
+<?php endif; ?>
 
-    <!-- Add Crop Form -->
-    <div class="card">
-      <div class="card-title">Add New Crop</div>
-      <form method="POST" action="">
+<!-- Add Crop Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">
+    <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">Register New Crop</h3>
+    
+    <form method="POST" action="">
         <input type="hidden" name="action" value="add">
-        <div class="form-grid">
-          <div>
-            <label for="crop_name">Crop Name *</label>
-            <input type="text" name="crop_name" id="crop_name" placeholder="e.g. Rice" required>
-          </div>
-          <div>
-            <label for="season">Season *</label>
-            <select name="season" id="season" required>
-              <option value="">— Select Season —</option>
-              <option value="wet">Wet Season</option>
-              <option value="dry">Dry Season</option>
-              <option value="both">Both / Year-round</option>
-            </select>
-          </div>
-          <div>
-            <label for="ideal_temp_min">Ideal Temp Min (°C)</label>
-            <input type="number" name="ideal_temp_min" id="ideal_temp_min" step="0.1" placeholder="e.g. 22">
-          </div>
-          <div>
-            <label for="ideal_temp_max">Ideal Temp Max (°C)</label>
-            <input type="number" name="ideal_temp_max" id="ideal_temp_max" step="0.1" placeholder="e.g. 34">
-          </div>
-          <div class="form-full">
-            <label for="description">Description</label>
-            <textarea name="description" id="description" rows="3" placeholder="Brief description of this crop..."></textarea>
-          </div>
-                    <div style="grid-column: span 2;">
-                        <label style="display:block; margin-bottom:8px; font-weight:500;">Soil Requirements</label>
-                        <div style="display:flex; flex-wrap:wrap; gap:15px; padding:10px; background:#f8fafc; border-radius:6px; border:1px solid #cbd5e1;">
-                            <?php foreach ($all_soils as $s): ?>
-                                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                                    <input type="checkbox" name="soil_reqs[]" value="<?= $s['id'] ?>"> <?= ucfirst($s['type_name']) ?>
-                                </label>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                    <div style="grid-column: span 2;">
-                        <label style="display:block; margin-bottom:8px; font-weight:500;">Water Source Requirements</label>
-                        <div style="display:flex; flex-wrap:wrap; gap:15px; padding:10px; background:#f8fafc; border-radius:6px; border:1px solid #cbd5e1;">
-                            <?php foreach ($all_waters as $w): ?>
-                                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                                    <input type="checkbox" name="water_reqs[]" value="<?= $w['id'] ?>"> <?= ucfirst($w['source_name']) ?>
-                                </label>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-        </div>
-        <div style="margin-top: 16px;">
-          <button type="submit" class="btn btn-primary">Add Crop</button>
-        </div>
-      </form>
-    </div>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+            <div class="form-group">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Crop Name *</label>
+                <input type="text" name="crop_name" placeholder="e.g. Rice" required
+                       style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; transition: border-color 0.2s;">
+            </div>
+            
+            <div class="form-group">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Season *</label>
+                <select name="season" required
+                        style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; appearance: none; background: #fff;">
+                    <option value="">— Select Season —</option>
+                    <option value="wet">Wet Season</option>
+                    <option value="dry">Dry Season</option>
+                    <option value="both">Both / Year-round</option>
+                </select>
+            </div>
 
-    <!-- Crops Table -->
-    <div class="card">
-      <div class="card-title">All Crops (<?= count($crops) ?>)</div>
-      <div class="table-wrap">
-        <?php if (empty($crops)): ?>
-          <div class="empty-state">No crops yet. Add one above.</div>
-        <?php else: ?>
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Crop Name</th>
-              <th>Season</th>
-              <th>Temp Range</th>
-              <th>Soil/Water</th>
-              <th>Action</th>
+            <div class="form-group">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Min Temp (°C)</label>
+                <input type="number" name="ideal_temp_min" step="0.1" placeholder="e.g. 22"
+                       style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none;">
+            </div>
+
+            <div class="form-group">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Max Temp (°C)</label>
+                <input type="number" name="ideal_temp_max" step="0.1" placeholder="e.g. 34"
+                       style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none;">
+            </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Description</label>
+            <textarea name="description" rows="3" placeholder="Brief description of this crop..."
+                      style="width: 100%; padding: 12px 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; resize: vertical;"></textarea>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px;">
+            <div>
+                <label style="display:block; margin-bottom:12px; font-weight:600; font-size: 13px; color: var(--text-muted);">Soil Requirements</label>
+                <div style="display:flex; flex-wrap:wrap; gap:12px; padding:16px; background:var(--bg-light); border-radius:12px; border:1px solid var(--border-color);">
+                    <?php foreach ($all_soils as $s): ?>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size: 14px; color: var(--text-main);">
+                            <input type="checkbox" name="soil_reqs[]" value="<?= $s['id'] ?>"> <?= ucfirst($s['type_name']) ?>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:12px; font-weight:600; font-size: 13px; color: var(--text-muted);">Water Source Requirements</label>
+                <div style="display:flex; flex-wrap:wrap; gap:12px; padding:16px; background:var(--bg-light); border-radius:12px; border:1px solid var(--border-color);">
+                    <?php foreach ($all_waters as $w): ?>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size: 14px; color: var(--text-main);">
+                            <input type="checkbox" name="water_reqs[]" value="<?= $w['id'] ?>"> <?= ucfirst($w['source_name']) ?>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top: 32px;">
+            <button type="submit" style="height: 50px; padding: 0 32px; background: var(--primary-color); color: #fff; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+                Add Crop Entry
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Crops List Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
+    <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">Crop Inventory</h3>
+    
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--border-color);">
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Crop Name</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Season</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Temp Range</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Requirements</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; text-align: center;">Actions</th>
             </tr>
-          </thead>
-          <tbody>
-            <?php
-            $season_class = ['wet' => 'tag-veg', 'dry' => 'tag-root', 'both' => 'tag-grain'];
-            $season_label = ['wet' => 'Wet', 'dry' => 'Dry', 'both' => 'Both'];
-            foreach ($crops as $i => $c):
-                $sc = $season_class[$c['season']] ?? 'tag-other';
-                $sl = $season_label[$c['season']] ?? ucfirst($c['season']);
-            ?>
-            <tr>
-              <td class="td-muted"><?= $i + 1 ?></td>
-              <td class="td-bold"><?= htmlspecialchars($c['crop_name']) ?></td>
-              <td><span class="tag <?= $sc ?>"><?= $sl ?></span></td>
-              <td>
-                <?php if ($c['ideal_temp_min'] !== null && $c['ideal_temp_max'] !== null): ?>
-                  <?= $c['ideal_temp_min'] ?>°C – <?= $c['ideal_temp_max'] ?>°C
-                <?php elseif ($c['ideal_temp_min'] !== null): ?>
-                  ≥ <?= $c['ideal_temp_min'] ?>°C
-                <?php elseif ($c['ideal_temp_max'] !== null): ?>
-                  ≤ <?= $c['ideal_temp_max'] ?>°C
-                <?php else: ?>
-                  <span class="td-muted">—</span>
-                <?php endif; ?>
-              </td>
-              <td>
-                <small><strong>Soil:</strong> <?= htmlspecialchars($c['soil_reqs'] ?? 'None') ?></small><br>
-                <small><strong>Water:</strong> <?= htmlspecialchars($c['water_reqs'] ?? 'None') ?></small>
-              </td>
-              <td>
-                <form method="POST" action="" style="display:inline"
-                      onsubmit="return confirm('Delete this crop? This may affect prices and recommendations.')">
-                  <input type="hidden" name="action" value="delete">
-                  <input type="hidden" name="crop_id" value="<?= $c['crop_id'] ?>">
-                  <button type="submit" class="btn btn-danger">Delete</button>
-                </form>
-              </td>
+        </thead>
+        <tbody>
+            <?php foreach ($crops as $c): ?>
+            <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.2s;">
+                <td style="padding: 20px 8px; font-weight: 600; color: var(--primary-color);"><?= htmlspecialchars($c['crop_name']) ?></td>
+                <td style="padding: 20px 8px;">
+                    <?php 
+                        $tag_bg = $c['season'] === 'wet' ? '#e1f5fe' : ($c['season'] === 'dry' ? '#fff9c4' : '#e8f5e9');
+                        $tag_color = $c['season'] === 'wet' ? '#01579b' : ($c['season'] === 'dry' ? '#f57f17' : '#1b5e20');
+                    ?>
+                    <span style="display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; background: <?= $tag_bg ?>; color: <?= $tag_color ?>;">
+                        <?= ucfirst($c['season']) ?>
+                    </span>
+                </td>
+                <td style="padding: 20px 8px; font-size: 14px;">
+                    <?= $c['ideal_temp_min'] ?? '—' ?>°C – <?= $c['ideal_temp_max'] ?? '—' ?>°C
+                </td>
+                <td style="padding: 20px 8px;">
+                    <div style="font-size: 12px; line-height: 1.5;">
+                        <span style="color: var(--text-muted);">Soil:</span> <?= htmlspecialchars($c['soil_reqs'] ?? 'None') ?><br>
+                        <span style="color: var(--text-muted);">Water:</span> <?= htmlspecialchars($c['water_reqs'] ?? 'None') ?>
+                    </div>
+                </td>
+                <td style="padding: 20px 8px; text-align: center;">
+                    <form method="POST" action="" style="display:inline" onsubmit="return confirm('Delete this crop?')">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="crop_id" value="<?= $c['crop_id'] ?>">
+                        <button type="submit" style="padding: 6px 12px; background: #fff; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                            Delete
+                        </button>
+                    </form>
+                </td>
             </tr>
             <?php endforeach; ?>
-          </tbody>
-        </table>
-        <?php endif; ?>
-      </div>
-    </div>
-
-  </main>
+        </tbody>
+    </table>
 </div>
+
 <?php require_once '../includes/footer.php'; ?>

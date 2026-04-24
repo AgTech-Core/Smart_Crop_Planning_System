@@ -1,4 +1,6 @@
 <?php
+// farmer/dashboard.php
+$page_title = 'Farmer Dashboard';
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 session_start();
@@ -17,87 +19,64 @@ $name = $_SESSION['name'] ?? 'User';
 $profile = null;
 $current_user_location = "";
 
-// First, check if the table exists and get its structure
-$table_check = $conn->query("SHOW TABLES LIKE 'farmer_profiles'");
-if ($table_check->num_rows == 0) {
-    // Table doesn't exist - handle gracefully
-    $profile = null;
-} else {
-    // Check what columns exist in farmer_profiles
-    $columns_query = "SHOW COLUMNS FROM farmer_profiles";
-    $columns_result = $conn->query($columns_query);
-    $existing_columns = [];
+// Check what columns exist in farmer_profiles
+$columns_query = "SHOW COLUMNS FROM farmer_profiles";
+$columns_result = $conn->query($columns_query);
+$existing_columns = [];
+if ($columns_result) {
     while ($col = $columns_result->fetch_assoc()) {
         $existing_columns[] = $col['Field'];
     }
-    
-    // Build query based on existing columns
-    $q = "SELECT fp.* FROM farmer_profiles fp WHERE fp.user_id = ?";
-    
-    // Add joins only if the referenced tables and columns exist
-    $soil_check = $conn->query("SHOW TABLES LIKE 'soil_types'");
-    $water_check = $conn->query("SHOW TABLES LIKE 'water_sources'");
-    
-    $has_soil_join = false;
-    $has_water_join = false;
-    
-    if ($soil_check->num_rows > 0 && in_array('soil_type_id', $existing_columns)) {
-        $q = "SELECT fp.*, st.type_name as soil_name 
-              FROM farmer_profiles fp
-              LEFT JOIN soil_types st ON fp.soil_type_id = st.id
-              WHERE fp.user_id = ?";
-        $has_soil_join = true;
-    }
-    
-    if ($water_check->num_rows > 0 && in_array('water_source_id', $existing_columns) && $has_soil_join) {
-        $q = "SELECT fp.*, st.type_name as soil_name, ws.source_name as water_name 
-              FROM farmer_profiles fp
-              LEFT JOIN soil_types st ON fp.soil_type_id = st.id
-              LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
-              WHERE fp.user_id = ?";
-    } elseif ($water_check->num_rows > 0 && in_array('water_source_id', $existing_columns)) {
-        $q = "SELECT fp.*, ws.source_name as water_name 
-              FROM farmer_profiles fp
-              LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
-              WHERE fp.user_id = ?";
-    }
-    
-    $loc_stmt = $conn->prepare($q);
-    
-    // FIX: Check if prepare was successful
-    if ($loc_stmt === false) {
-        // Log error and show message
-        error_log("SQL Prepare Error: " . $conn->error);
-        echo '<div style="background: #fee; border: 1px solid #fcc; padding: 10px; margin: 10px; border-radius: 5px;">';
-        echo '<strong>Database Configuration Error:</strong><br>';
-        echo 'The database structure is incomplete. Please run the database setup script.<br>';
-        echo 'Error: ' . htmlspecialchars($conn->error);
-        echo '</div>';
-        $profile = null;
-    } else {
-        $loc_stmt->bind_param("i", $user_id);
-        $loc_stmt->execute();
-        $loc_res = $loc_stmt->get_result();
-        if ($profile = $loc_res->fetch_assoc()) {
-            $current_user_location = $profile['location'] ?? "";
-        } else {
-            $current_user_location = "";
-        }
-        $loc_stmt->close();
-    }
 }
 
-// Include weather API AFTER setting the location variable
+// Build query based on existing columns
+$q = "SELECT fp.* FROM farmer_profiles fp WHERE fp.user_id = ?";
+$soil_check = $conn->query("SHOW TABLES LIKE 'soil_types'");
+$water_check = $conn->query("SHOW TABLES LIKE 'water_sources'");
+
+$has_soil_join = ($soil_check && $soil_check->num_rows > 0 && in_array('soil_type_id', $existing_columns));
+$has_water_join = ($water_check && $water_check->num_rows > 0 && in_array('water_source_id', $existing_columns));
+
+if ($has_soil_join && $has_water_join) {
+    $q = "SELECT fp.*, st.type_name as soil_name, ws.source_name as water_name 
+          FROM farmer_profiles fp
+          LEFT JOIN soil_types st ON fp.soil_type_id = st.id
+          LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
+          WHERE fp.user_id = ?";
+} elseif ($has_soil_join) {
+    $q = "SELECT fp.*, st.type_name as soil_name 
+          FROM farmer_profiles fp
+          LEFT JOIN soil_types st ON fp.soil_type_id = st.id
+          WHERE fp.user_id = ?";
+} elseif ($has_water_join) {
+    $q = "SELECT fp.*, ws.source_name as water_name 
+          FROM farmer_profiles fp
+          LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
+          WHERE fp.user_id = ?";
+}
+
+$loc_stmt = $conn->prepare($q);
+if ($loc_stmt) {
+    $loc_stmt->bind_param("i", $user_id);
+    $loc_stmt->execute();
+    $loc_res = $loc_stmt->get_result();
+    if ($profile = $loc_res->fetch_assoc()) {
+        $current_user_location = $profile['location'] ?? "";
+    }
+    $loc_stmt->close();
+}
+
+// Include weather API
 include '../api/get_weather.php';
 include '../includes/recommendation_logic.php';
 
-// Extract weather variables for display in stats cards
+// Weather variables
 $temperature = $data['current']['temperature_2m'] ?? '32';
 $weather_condition = getWeatherCondition($data['current']['weathercode'] ?? 0);
 $humidity = $data['current']['relative_humidity_2m'] ?? '72';
 $wind_speed = $data['current']['wind_speed_10m'] ?? ($data['current']['windspeed_10m'] ?? '15');
 
-// Prepare forecast data for the 5-day forecast
+// Forecast data
 $forecast_data = [];
 if (isset($data['daily']) && isset($data['daily']['weathercode'])) {
     $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -111,153 +90,131 @@ if (isset($data['daily']) && isset($data['daily']['weathercode'])) {
     }
 }
 
-// Calculate real recommendation
+// Recommendations
 $rec_data = null;
 if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_source_id'])) {
     if (isset($data['current']['weathercode'])) {
-        $rec_data = get_recommendation(
-            $profile['soil_type_id'], 
-            $profile['water_source_id'], 
-            $data['current']['weathercode']
-        );
+        $rec_data = get_recommendation($profile['soil_type_id'], $profile['water_source_id'], $data['current']['weathercode']);
     }
 }
-?>
-<?php 
-$active_page = 'dashboard';
+
 require_once '../includes/header.php'; 
 ?>
-        <!-- PAGE CONTENT -->
-        <main class="page-content">
-            <h1 class="page-title">Dashboard</h1>
 
-            <!-- ALERT BANNER (from original code) -->
-            <?php if (isset($alert_color) && isset($alert_level) && isset($alert_icon) && isset($alert_message)): ?>
-            <div class="alert-banner" style="background-color: <?php echo $alert_color; ?>; color: <?php echo ($alert_level == 'advisory') ? '#333' : 'white'; ?>;">
-                <?php
-                if (isset($alert_label) && $alert_label != "") {
-                    echo $alert_icon . " " . $alert_label . ": " . $alert_message;
-                } elseif (isset($alert_message)) {
-                    echo $alert_icon . " " . $alert_message;
-                }
-                ?>
-            </div>
-            <?php endif; ?>
+<!-- Welcome Banner -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; background: linear-gradient(135deg, #1a2e1a 0%, #2d5a2d 100%); color: #fff;">
+    <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 8px;">Mabuhay, <?php echo htmlspecialchars($name); ?>!</h1>
+    <p style="opacity: 0.9; font-size: 15px;">Stay updated with the latest weather and crop insights tailored for your farm.</p>
+</div>
 
-            <!-- WELCOME CARD -->
-            <div class="welcome-card">
-                <h2>Welcome back, <?php echo htmlspecialchars($name); ?>!</h2>
-                <p>Check your crop recommendations, view updated market prices, or plan your next planting season using the navigation on the left.</p>
-            </div>
-
-            <!-- WEATHER STATS GRID -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon temp">🌡️</div>
-                    <div>
-                        <p class="stat-value"><?php echo $temperature; ?>°C</p>
-                        <p class="stat-label">Temperature</p>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon cloud">☁️</div>
-                    <div>
-                        <p class="stat-value"><?php echo $weather_condition; ?></p>
-                        <p class="stat-label">Condition</p>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon humid">💧</div>
-                    <div>
-                        <p class="stat-value"><?php echo $humidity; ?>%</p>
-                        <p class="stat-label">Humidity</p>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon wind">🌬️</div>
-                    <div>
-                        <p class="stat-value"><?php echo $wind_speed; ?> km/h</p>
-                        <p class="stat-label">Wind Speed</p>
-                    </div>
-                </div>
-            </div>
-
-          
-
-            <!-- CONTENT GRID -->
-            <div class="content-grid">
-                <!-- Left Column: 5-Day Forecast + Profile Summary -->
-                <div class="content-card">
-                    <h3>📅 5-Day Forecast</h3>
-                    <div class="forecast-list">
-                        <?php if (!empty($forecast_data)): ?>
-                            <?php foreach ($forecast_data as $day): ?>
-                                <div class="forecast-item">
-                                    <span class="forecast-day"><?php echo $day['day']; ?></span>
-                                    <span class="forecast-cond"><?php echo $day['condition']; ?></span>
-                                    <span class="forecast-temp">↑<?php echo $day['max']; ?>° ↓<?php echo $day['min']; ?>°</span>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <p class="muted">Forecast data unavailable.</p>
-                        <?php endif; ?>
-                    </div>
-
-                    <!-- Profile Summary Section (integrated from original) -->
-                    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e0e0e0;">
-                        <h3>👤 Farmer Profile Summary</h3>
-                        <div class="profile-summary">
-                            <?php if ($profile): ?>
-                                <p>📍 <strong>Location:</strong> <?= htmlspecialchars($profile['location'] ?? 'Not set') ?></p>
-                                <?php if (isset($profile['farming_experience_years'])): ?>
-                                <p>🚜 <strong>Experience:</strong> <?= htmlspecialchars($profile['farming_experience_years'] ?? '0') ?> Years</p>
-                                <?php endif; ?>
-                                <?php if (isset($profile['priority'])): ?>
-                                <p>🎯 <strong>Priority:</strong> <?= ucwords(str_replace('_', ' ', $profile['priority'] ?? 'Not set')) ?></p>
-                                <?php endif; ?>
-                                <p>🌱 <strong>Soil Type:</strong> <?= htmlspecialchars($profile['soil_name'] ?? ($profile['soil_type'] ?? 'Unknown')) ?></p>
-                                <?php if (isset($profile['water_name']) || isset($profile['water_source'])): ?>
-                                <p>💧 <strong>Water Source:</strong> <?= htmlspecialchars($profile['water_name'] ?? ($profile['water_source'] ?? 'Unknown')) ?></p>
-                                <?php endif; ?>
-                                <a href="profile.php">Edit Profile →</a>
-                            <?php else: ?>
-                                <p>Your profile is incomplete.</p>
-                                <a href="profile.php" style="display:inline-block; margin-top: 10px;">Complete Profile</a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right Column: Shortcut Cards with Recommendations -->
-                <div class="shortcut-stack">
-                    <a href="recommendations.php" class="shortcut-card">
-                        <h4>🌱 Crop Recommendations</h4>
-                        <p>Based on your profile and weather (<?= $rec_data['weather'] ?? 'N/A' ?>), we recommend: <strong><?= $rec_data['top'] ?? 'Complete your profile first' ?></strong></p>
-                    </a>
-                    <a href="market_prices.php" class="shortcut-card">
-                        <h4>💰 Market Prices</h4>
-                        <p>See the latest crop prices in your region.</p>
-                    </a>
-                    <a href="planting_calendar.php" class="shortcut-card">
-                        <h4>📆 Planting Calendar</h4>
-                        <p>Plan your next planting season</p>
-                    </a>
-                </div>
-            </div>
-            
-        </main>
+<!-- Weather Stats Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 32px;">
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+        <div style="font-size: 32px;">🌡️</div>
+        <div>
+            <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Temp</p>
+            <h4 style="font-size: 20px; font-weight: 700;"><?php echo $temperature; ?>°C</h4>
+        </div>
+    </div>
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+        <div style="font-size: 32px;">🌤️</div>
+        <div>
+            <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Condition</p>
+            <h4 style="font-size: 20px; font-weight: 700;"><?php echo $weather_condition; ?></h4>
+        </div>
+    </div>
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+        <div style="font-size: 32px;">💧</div>
+        <div>
+            <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Humidity</p>
+            <h4 style="font-size: 20px; font-weight: 700;"><?php echo $humidity; ?>%</h4>
+        </div>
+    </div>
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+        <div style="font-size: 32px;">🌬️</div>
+        <div>
+            <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Wind</p>
+            <h4 style="font-size: 20px; font-weight: 700;"><?php echo $wind_speed; ?> km/h</h4>
+        </div>
     </div>
 </div>
 
+<!-- Main Content Grid -->
+<div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 32px;">
+    
+    <!-- Left Column -->
+    <div style="display: flex; flex-direction: column; gap: 32px;">
+        
+        <!-- Recommendation Card -->
+        <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color);">
+            <h3 style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-bottom: 20px;">🌱 Smart Recommendation</h3>
+            <?php if ($rec_data): ?>
+                <div style="background: rgba(93, 184, 90, 0.05); padding: 24px; border-radius: 12px; border: 1px dashed var(--accent-color);">
+                    <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 8px;">Based on your current soil and weather, we highly recommend:</p>
+                    <h2 style="color: var(--accent-color); font-size: 32px; font-weight: 800;"><?= $rec_data['top'] ?></h2>
+                    <a href="recommendations.php" style="display: inline-block; margin-top: 16px; color: var(--accent-color); font-weight: 600; text-decoration: none;">View Detailed Analysis →</a>
+                </div>
+            <?php else: ?>
+                <div style="text-align: center; padding: 32px;">
+                    <p style="color: var(--text-muted); margin-bottom: 16px;">Complete your farming profile to get personalized crop recommendations.</p>
+                    <a href="profile.php" class="btn-primary" style="display: inline-block; text-decoration: none;">Complete Profile</a>
+                </div>
+            <?php endif; ?>
+        </div>
 
-<script>
-function toggleSidebar() {
-    document.getElementById('sidebarNav').classList.toggle('collapsed');
-}
-</script>
+        <!-- Forecast Card -->
+        <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color);">
+            <h3 style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-bottom: 20px;">📅 5-Day Outlook</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <?php foreach ($forecast_data as $day): ?>
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-light); border-radius: 10px;">
+                        <span style="font-weight: 600; width: 60px;"><?= $day['day'] ?></span>
+                        <span style="flex: 1; text-align: center; color: var(--text-muted);"><?= $day['condition'] ?></span>
+                        <span style="font-weight: 700; color: var(--primary-color);"><?= $day['max'] ?>° / <?= $day['min'] ?>°</span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div style="display: flex; flex-direction: column; gap: 32px;">
+        
+        <!-- Profile Summary -->
+        <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color);">
+            <h3 style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-bottom: 20px;">👤 Farm Profile</h3>
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                    <span style="color: var(--text-muted); font-size: 13px;">Location</span>
+                    <span style="font-weight: 600; font-size: 14px;"><?= htmlspecialchars($profile['location'] ?? 'Not set') ?></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                    <span style="color: var(--text-muted); font-size: 13px;">Soil Type</span>
+                    <span style="font-weight: 600; font-size: 14px;"><?= htmlspecialchars($profile['soil_name'] ?? 'Unknown') ?></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                    <span style="color: var(--text-muted); font-size: 13px;">Water Source</span>
+                    <span style="font-weight: 600; font-size: 14px;"><?= htmlspecialchars($profile['water_name'] ?? 'Unknown') ?></span>
+                </div>
+                <a href="profile.php" style="text-align: center; color: var(--accent-color); font-weight: 600; font-size: 14px; text-decoration: none; margin-top: 8px;">Edit Farm Data</a>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            <a href="market_prices.php" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; transition: transform 0.2s;">
+                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px;">💰 Market Prices</h4>
+                <p style="color: var(--text-muted); font-size: 13px;">Check latest crop value.</p>
+            </a>
+            <a href="planting_calendar.php" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; transition: transform 0.2s;">
+                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px;">📅 Planting Calendar</h4>
+                <p style="color: var(--text-muted); font-size: 13px;">Plan your next cycle.</p>
+            </a>
+        </div>
+
+    </div>
+
+</div>
 
 <?php require_once '../includes/footer.php'; ?>
-
-</body>
-</html>
-

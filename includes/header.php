@@ -39,11 +39,10 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartCrop | <?= htmlspecialchars($page_title_display) ?></title>
+    <title>SmartCrop | <?= ($panel_type === 'farmer') ? 'Dashboard' : htmlspecialchars($page_title_display) ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Inter:wght@400;500;600&family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $base ?>assets/css/style.css?v=<?= time() ?>">
-    <!-- Global Dashboard Structure -->
-    <link rel="stylesheet" href="<?= $base ?>assets/css/dashboard.css?v=<?= time() ?>">
+    <!-- Dashboard Structure Merged into style.css -->
     <?php if ($panel_type === 'admin'): ?>
     <link rel="stylesheet" href="<?= $base ?>assets/css/admin.css?v=<?= time() ?>">
     <?php elseif ($panel_type === 'farmer'): ?>

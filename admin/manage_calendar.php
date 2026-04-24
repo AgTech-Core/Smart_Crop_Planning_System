@@ -1,5 +1,6 @@
 <?php
 // admin/manage_calendar.php
+$page_title = 'Planting Calendar';
 require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
@@ -107,113 +108,122 @@ function format_months($csv, $list) {
     return implode(', ', $names);
 }
 ?>
-<div class="layout">
 
-  <?php $active_page = 'calendar'; require_once '../includes/adminSideBar.php'; ?>
+<div class="page-title-box" style="margin-bottom: 28px;">
+    <h1 style="font-size: 28px; font-weight: 700; color: var(--primary-color);">Planting Calendar</h1>
+    <p style="color: var(--text-muted); font-size: 14px;">Define ideal and possible planting seasons for crops.</p>
+</div>
 
-  <main class="main">
-    <div class="page-title">
-      <span>Admin / Calendar</span>
-      Manage Planting Calendar
+<?php if ($success): ?>
+    <div style="padding: 16px; background: #eaf4ea; color: #1a6e18; border-radius: 12px; margin-bottom: 24px; border: 1px solid #c8e6c9; font-weight: 600;">
+        ✓ <?= htmlspecialchars($success) ?>
     </div>
+<?php endif; ?>
 
-    <?php if ($success): ?>
-      <div class="alert success"><?= htmlspecialchars($success) ?></div>
-    <?php endif; ?>
-    <?php if ($error): ?>
-      <div class="alert error"><?= htmlspecialchars($error) ?></div>
-    <?php endif; ?>
+<?php if ($error): ?>
+    <div style="padding: 16px; background: #fdecea; color: #c62828; border-radius: 12px; margin-bottom: 24px; border: 1px solid #f5c6cb; font-weight: 600;">
+        ⚠️ <?= htmlspecialchars($error) ?>
+    </div>
+<?php endif; ?>
 
-    <!-- Add Calendar Entry Form -->
-    <div class="card">
-      <div class="card-title">Add New Planting Window</div>
-      <form method="POST" action="">
+<!-- Add Calendar Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">
+    <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">Add New Window</h3>
+    
+    <form method="POST" action="">
         <input type="hidden" name="action" value="add">
-        <div class="form-grid" style="display: block;">
-          <div style="margin-bottom: 20px;">
-            <label for="crop_id">Select Crop *</label>
-            <select name="crop_id" id="crop_id" required style="width: 100%; max-width: 400px; padding: 10px; border-radius: 6px; border: 1px solid #ddd;">
-              <option value="">-- Select Crop --</option>
-              <?php
+        
+        <div style="margin-bottom: 24px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Select Crop *</label>
+            <select name="crop_id" required
+                    style="width: 100%; max-width: 400px; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; appearance: none; background: #fff;">
+                <option value="">-- Select Crop --</option>
+                <?php
                 $cr = $conn->query('SELECT crop_id, crop_name FROM crops ORDER BY crop_name');
                 while ($c = $cr->fetch_assoc()):  ?>
-                  <option value="<?= $c['crop_id'] ?>"><?= htmlspecialchars($c['crop_name']) ?></option>
-              <?php endwhile; ?>
+                    <option value="<?= $c['crop_id'] ?>"><?= htmlspecialchars($c['crop_name']) ?></option>
+                <?php endwhile; ?>
             </select>
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <label>Best Months (Ideal) *</label>
-            <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-top: 10px;">
-              <?php foreach ($months_list as $num => $name): ?>
-                <label style="display: flex; align-items: center; gap: 5px; font-weight: normal; cursor: pointer;">
-                  <input type="checkbox" name="best_months[]" value="<?= $num ?>"> <?= $name ?>
-                </label>
-              <?php endforeach; ?>
-            </div>
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <label>Possible Months (Acceptable but not ideal)</label>
-            <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-top: 10px;">
-              <?php foreach ($months_list as $num => $name): ?>
-                <label style="display: flex; align-items: center; gap: 5px; font-weight: normal; cursor: pointer;">
-                  <input type="checkbox" name="possible_months[]" value="<?= $num ?>"> <?= $name ?>
-                </label>
-              <?php endforeach; ?>
-            </div>
-          </div>
-
-          <div class="form-full" style="margin-bottom: 20px;">
-            <label for="notes">Special Instructions / Notes</label>
-            <textarea name="notes" id="notes" rows="3" placeholder="e.g. Requires heavy irrigation if planted in May..." style="width: 100%;"></textarea>
-          </div>
         </div>
-        <div style="margin-top: 16px;">
-          <button type="submit" class="btn btn-primary">Save Planting Window</button>
-        </div>
-      </form>
-    </div>
 
-    <!-- Calendar Table -->
-    <div class="card">
-      <div class="card-title">Existing Calendar (<?= count($calendar_entries) ?>)</div>
-      <div class="table-wrap">
-        <?php if (empty($calendar_entries)): ?>
-          <div class="empty-state">No planting data yet. Add one above.</div>
-        <?php else: ?>
-        <table>
-          <thead>
-            <tr>
-              <th>Crop Name</th>
-              <th>Best Months</th>
-              <th>Possible Months</th>
-              <th>Notes</th>
-              <th>Action</th>
+        <div style="margin-bottom: 24px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px;">Best Months (Ideal) *</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; background: var(--bg-light); border-radius: 12px; border: 1px solid var(--border-color);">
+                <?php foreach ($months_list as $num => $name): ?>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" name="best_months[]" value="<?= $num ?>"> <?= $name ?>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px;">Possible Months (Acceptable but not ideal)</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; background: var(--bg-light); border-radius: 12px; border: 1px solid var(--border-color);">
+                <?php foreach ($months_list as $num => $name): ?>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
+                        <input type="checkbox" name="possible_months[]" value="<?= $num ?>"> <?= $name ?>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Special Instructions / Notes</label>
+            <textarea name="notes" rows="3" placeholder="e.g. Requires heavy irrigation if planted in May..." 
+                      style="width: 100%; padding: 12px 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; resize: vertical;"></textarea>
+        </div>
+
+        <button type="submit" style="height: 50px; padding: 0 32px; background: var(--primary-color); color: #fff; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+            Save Planting Window
+        </button>
+    </form>
+</div>
+
+<!-- Calendar Table Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
+    <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">Configured Windows</h3>
+    
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--border-color);">
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Crop</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Best Months</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Possible Months</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Notes</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; text-align: center;">Actions</th>
             </tr>
-          </thead>
-          <tbody>
+        </thead>
+        <tbody>
             <?php foreach ($calendar_entries as $entry): ?>
-            <tr>
-              <td class="td-bold"><?= htmlspecialchars($entry['crop_name']) ?></td>
-              <td><span class="tag tag-veg"><?= format_months($entry['best_months'], $months_list) ?></span></td>
-              <td><span class="tag tag-other"><?= format_months($entry['possible_months'], $months_list) ?></span></td>
-              <td class="desc-cell"><?= htmlspecialchars($entry['notes'] ?? '—') ?></td>
-              <td>
-                <form method="POST" action="" style="display:inline" onsubmit="return confirm('Delete this record?')">
-                  <input type="hidden" name="action" value="delete">
-                  <input type="hidden" name="calendar_id" value="<?= $entry['calendar_id'] ?>">
-                  <button type="submit" class="btn btn-danger">Delete</button>
-                </form>
-              </td>
+            <tr style="border-bottom: 1px solid var(--border-color);">
+                <td style="padding: 20px 8px; font-weight: 700; color: var(--primary-color);"><?= htmlspecialchars($entry['crop_name']) ?></td>
+                <td style="padding: 20px 8px;">
+                    <span style="display: inline-block; padding: 4px 12px; background: #e8f5e9; color: #2e7d32; border-radius: 8px; font-size: 12px; font-weight: 700;">
+                        <?= format_months($entry['best_months'], $months_list) ?>
+                    </span>
+                </td>
+                <td style="padding: 20px 8px;">
+                    <span style="display: inline-block; padding: 4px 12px; background: #fff3e0; color: #e65100; border-radius: 8px; font-size: 12px; font-weight: 700;">
+                        <?= format_months($entry['possible_months'], $months_list) ?>
+                    </span>
+                </td>
+                <td style="padding: 20px 8px; font-size: 13px; color: var(--text-muted); max-width: 250px;">
+                    <?= htmlspecialchars($entry['notes'] ?? '—') ?>
+                </td>
+                <td style="padding: 20px 8px; text-align: center;">
+                    <form method="POST" action="" style="display:inline" onsubmit="return confirm('Delete this record?')">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="calendar_id" value="<?= $entry['calendar_id'] ?>">
+                        <button type="submit" style="padding: 6px 12px; background: #fff; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                            Delete
+                        </button>
+                    </form>
+                </td>
             </tr>
             <?php endforeach; ?>
-          </tbody>
-        </table>
-        <?php endif; ?>
-      </div>
-    </div>
-
-  </main>
+        </tbody>
+    </table>
 </div>
+
 <?php require_once '../includes/footer.php'; ?>

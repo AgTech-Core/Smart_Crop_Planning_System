@@ -1,5 +1,6 @@
 <?php
 // admin/dashboard.php
+$page_title = 'Admin Dashboard';
 require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
@@ -43,98 +44,72 @@ $price_result = mysqli_query($conn, "
 $latest_price = $price_result ? mysqli_fetch_assoc($price_result) : null;
 ?>
 
-<div class="layout">
+<!-- Page Title -->
+<div class="page-title-box" style="margin-bottom: 28px;">
+    <h1 style="font-size: 28px; font-weight: 700; color: var(--primary-color);">Dashboard Overview</h1>
+    <p style="color: var(--text-muted); font-size: 14px;">Welcome back, Admin. Here's what's happening with SmartCrop.</p>
+</div>
 
-  <?php $active_page = 'dashboard'; require_once '../includes/adminSideBar.php'; ?>
+<!-- Dashboard Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px;">
 
-  <main class="main">
-
-    <!-- Page Title (same pattern as manage_crops, manage_prices, manage_farmers) -->
-    <div class="page-title">
-      <span>Admin / Dashboard</span>
-      Dashboard
+    <!-- Farmers List Card -->
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 style="font-size: 18px; color: var(--primary-color);">Recent Farmers</h3>
+            <a href="manage_farmers.php" style="color: var(--accent-color); font-size: 13px; font-weight: 600; text-decoration: none;">View All</a>
+        </div>
+        <?php if (empty($farmers)): ?>
+            <div style="padding: 40px; text-align: center; color: var(--text-muted); font-style: italic;">No farmers registered yet.</div>
+        <?php else: ?>
+            <ul style="list-style: none;">
+                <?php foreach ($farmers as $f): ?>
+                    <li style="padding: 10px 0; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 12px;">
+                        <div style="width: 32px; height: 32px; background: rgba(93, 184, 90, 0.1); color: var(--accent-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">
+                            <?= strtoupper(substr($f['user_name'], 0, 1)) ?>
+                        </div>
+                        <span style="font-size: 14px; font-weight: 500;"><?= htmlspecialchars($f['user_name']) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </div>
 
-    <!-- Two-column dashboard grid (Forced 1/2 and 1/4 Layout inline to prevent cache issues) -->
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start;">
-
-      <!-- LEFT: Farmers List Card (1/2 width) -->
-      <div>
-        <div class="card" id="card-farmers-list">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-            <div class="card-title" style="font-size: 20px; color: var(--text); font-weight: bold; text-transform: none; letter-spacing: normal; margin: 0;">List Of Farmers</div>
-            <a href="manage_farmers.php" class="btn btn-primary" id="btn-show-all-farmers">Show All</a>
-          </div>
-          <?php if (empty($farmers)): ?>
-            <div class="empty-state">No farmers registered yet.</div>
-          <?php else: ?>
-            <ol class="farmers-list" style="padding-left: 20px; line-height: 1.8;">
-              <?php foreach ($farmers as $i => $f): ?>
-                <li><strong><?= ($i + 1) . '. ' ?></strong><?= htmlspecialchars($f['user_name']) ?></li>
-              <?php endforeach; ?>
-            </ol>
-          <?php endif; ?>
-        </div>
-      </div>
-
-      <!-- RIGHT: Crops + Prices stacked (Each occupies roughly 1/4 total space visually) -->
-      <div style="display: flex; flex-direction: column; gap: 28px;">
-
-        <!-- Crops Preview Card -->
-        <div class="card" id="preview-card-crops">
-          <div class="card-title" style="font-size: 20px; margin-bottom: 20px; color: var(--text); font-weight: bold; text-transform: none; letter-spacing: normal;">Crops</div>
-          <?php if ($latest_crop): ?>
-            <div style="display: flex; gap: 24px; align-items: center;">
-              <div style="width: 140px; height: 100px; border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--muted); border: 1px solid var(--border); flex-shrink: 0;">
-                <span>No image</span>
-              </div>
-              <div style="flex: 1;">
-                <p style="margin: 0 0 8px; font-size: 14px;"><span style="font-weight: 600; min-width: 130px; display: inline-block;">Name:</span><?= htmlspecialchars($latest_crop['crop_name']) ?></p>
-                <p style="margin: 0 0 8px; font-size: 14px;"><span style="font-weight: 600; min-width: 130px; display: inline-block;">Best Season:</span><?= htmlspecialchars(ucfirst($latest_crop['season'])) ?></p>
-                <p style="margin: 0 0 16px; font-size: 14px;"><span style="font-weight: 600; min-width: 130px; display: inline-block;">Why Recommended:</span><?= htmlspecialchars($latest_crop['description'] ?? '—') ?></p>
-                <div style="display: flex; gap: 12px;">
-                  <a href="manage_crops.php" class="btn btn-primary" id="btn-crops-add">Add</a>
-                  <a href="manage_crops.php" class="btn btn-secondary" id="btn-crops-edit">Edit</a>
+    <!-- Crops & Prices Column -->
+    <div style="display: flex; flex-direction: column; gap: 28px;">
+        
+        <!-- Crops Preview -->
+        <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+            <h3 style="font-size: 18px; color: var(--primary-color); margin-bottom: 16px;">Latest Crop</h3>
+            <?php if ($latest_crop): ?>
+                <div style="display: flex; gap: 20px;">
+                    <div style="flex: 1;">
+                        <h4 style="font-size: 16px; margin-bottom: 4px;"><?= htmlspecialchars($latest_crop['crop_name']) ?></h4>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Best Season: <span class="text-accent"><?= ucfirst($latest_crop['season']) ?></span></p>
+                        <a href="manage_crops.php" style="display: inline-block; padding: 8px 16px; background: var(--primary-color); color: #fff; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;">Manage Crops</a>
+                    </div>
                 </div>
-              </div>
-            </div>
-          <?php else: ?>
-            <div class="empty-state">No crops added yet.</div>
-          <?php endif; ?>
+            <?php else: ?>
+                <p style="color: var(--text-muted); font-style: italic;">No crops found.</p>
+            <?php endif; ?>
         </div>
 
-        <!-- Prices Preview Card -->
-        <div class="card" id="preview-card-prices">
-          <div class="card-title" style="font-size: 20px; margin-bottom: 20px; color: var(--text); font-weight: bold; text-transform: none; letter-spacing: normal;">Prices</div>
-          <?php if ($latest_price): ?>
-            <div style="display: flex; gap: 24px; align-items: center;">
-              <div style="width: 140px; height: 100px; border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--muted); border: 1px solid var(--border); flex-shrink: 0;">
-                <span>No image</span>
-              </div>
-              <div style="flex: 1;">
-                <p style="margin: 0 0 8px; font-size: 14px;"><span style="font-weight: 600; min-width: 130px; display: inline-block;">Name:</span><?= htmlspecialchars($latest_price['crop_name']) ?></p>
-                <p style="margin: 0 0 16px; font-size: 14px;"><span style="font-weight: 600; min-width: 130px; display: inline-block;">Price per Kg (₱):</span><?= number_format($latest_price['price_per_kg'], 0) . '–' . number_format($latest_price['price_per_kg'] + 15, 0) ?></p>
-                <div style="display: flex; gap: 12px;">
-                  <a href="manage_prices.php" class="btn btn-primary" id="btn-prices-add">Add</a>
-                  <a href="manage_prices.php" class="btn btn-secondary" id="btn-prices-edit">Edit</a>
+        <!-- Prices Preview -->
+        <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+            <h3 style="font-size: 18px; color: var(--primary-color); margin-bottom: 16px;">Latest Market Price</h3>
+            <?php if ($latest_price): ?>
+                <div>
+                    <h4 style="font-size: 16px; margin-bottom: 4px;"><?= htmlspecialchars($latest_price['crop_name']) ?></h4>
+                    <p style="font-size: 24px; font-weight: 700; color: var(--accent-color); margin-bottom: 12px;">₱<?= number_format($latest_price['price_per_kg'], 2) ?></p>
+                    <a href="manage_prices.php" style="display: inline-block; padding: 8px 16px; background: var(--primary-color); color: #fff; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;">Update Prices</a>
                 </div>
-              </div>
-            </div>
-          <?php else: ?>
-            <div class="empty-state">No price entries yet.</div>
-          <?php endif; ?>
+            <?php else: ?>
+                <p style="color: var(--text-muted); font-style: italic;">No price data.</p>
+            <?php endif; ?>
         </div>
 
-        <!-- Calendar Quick Link -->
-        <div class="card" id="preview-card-calendar">
-          <div class="card-title" style="font-size: 20px; color: var(--text); font-weight: bold; text-transform: none; letter-spacing: normal; margin-bottom: 20px;">Planting Calendar</div>
-          <p style="font-size: 14px; margin-bottom: 16px; color: var(--muted);">Manage the ideal and possible planting seasons for different crops.</p>
-          <a href="manage_calendar.php" class="btn btn-primary" style="width: 100%; text-align: center;">Manage Calendar →</a>
-        </div>
+    </div>
 
-      </div><!-- /.dash-right -->
-    </div><!-- /.dash-grid -->
-
-  </main>
 </div>
+
 <?php require_once '../includes/footer.php'; ?>

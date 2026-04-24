@@ -44,3 +44,23 @@ body.farmer-panel .stat-icon.humid {
 body.farmer-panel .stat-icon.wind {
     background: #f1f8e9;
 }
+
+/* ── Farmer Buttons ─────────────────────────────────────────── */
+body.farmer-panel button,
+body.farmer-panel .btn-primary,
+body.farmer-panel .button {
+    background-color: #5db85a !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 12px !important;
+    padding: 12px 24px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: background-color 0.2s ease !important;
+}
+
+body.farmer-panel button:hover,
+body.farmer-panel .btn-primary:hover,
+body.farmer-panel .button:hover {
+    background-color: #4ca349 !important; /* Darker green on hover */
+}

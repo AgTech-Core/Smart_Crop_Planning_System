@@ -1,4 +1,6 @@
 <?php
+// admin/manage_farmers.php
+$page_title = 'Registered Farmers';
 require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
@@ -62,186 +64,132 @@ $with_profile = array_filter($farmers, function($f) {
 });
 $no_profile   = $total - count($with_profile);
 ?>
-<div class="layout">
 
-  <?php $active_page = 'farmers'; require_once '../includes/adminSideBar.php'; ?>
+<div class="page-title-box" style="margin-bottom: 28px;">
+    <h1 style="font-size: 28px; font-weight: 700; color: var(--primary-color);">Registered Farmers</h1>
+    <p style="color: var(--text-muted); font-size: 14px;">Oversee and manage farmer profiles and their farming status.</p>
+</div>
 
-  <main class="main">
-    <div class="page-title">
-      <span>Admin / Farmers</span>
-      Registered Farmers
+<!-- Quick Stats -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 32px;">
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
+        <p style="font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Total Farmers</p>
+        <h2 style="font-size: 32px; font-weight: 700; color: var(--primary-color);"><?= $total ?></h2>
     </div>
-
-    <!-- Stats -->
-    <div class="stats-row">
-      <div class="stat-card">
-        <div class="stat-num"><?= $total ?></div>
-        <div class="stat-label">Total Farmers</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-num"><?= count($with_profile) ?></div>
-        <div class="stat-label">Profile Complete</div>
-      </div>
-      <div class="stat-card warn">
-        <div class="stat-num"><?= $no_profile ?></div>
-        <div class="stat-label">No Profile Yet</div>
-      </div>
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
+        <p style="font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Profiles Complete</p>
+        <h2 style="font-size: 32px; font-weight: 700; color: var(--accent-color);"><?= count($with_profile) ?></h2>
     </div>
+    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
+        <p style="font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Pending Profiles</p>
+        <h2 style="font-size: 32px; font-weight: 700; color: #c62828;"><?= $no_profile ?></h2>
+    </div>
+</div>
 
-    <!-- Search -->
-    <form method="GET" action="" class="search-bar">
-      <input type="text" name="search" placeholder="Search by email or location…"
-        value="<?= htmlspecialchars($search) ?>">
-      <button type="submit" class="btn btn-primary">Search</button>
-      <?php if ($search): ?>
-        <a href="manage_farmers.php" class="btn btn-ghost">Clear</a>
-      <?php endif; ?>
-    </form>
-
-    <!-- Farmers Table -->
-    <div class="card">
-      <div class="card-title">
-        Farmer List <?= $search ? '— Results for "' . htmlspecialchars($search) . '"' : '' ?>
-        (<?= $total ?>)
-      </div>
-      <div class="table-wrap">
-        <?php if (empty($farmers)): ?>
-          <div class="empty-state">
-            <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-              <circle cx="9" cy="7" r="4"/>
-            </svg>
-            No farmers found<?= $search ? ' matching your search.' : ' yet.' ?>
-          </div>
-        <?php else: ?>
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Farmer</th>
-                <th>Location</th>
-                <th>Land Area</th>
-                <th>Experience</th>
-                <th>Current Crops</th>
-                <th>Priority</th>
-                <th>Profile</th>
-                <th>Registered</th>
-                <th>Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php foreach ($farmers as $i => $f): ?>
-                <?php 
-                  $has_profile = !empty($f['profile_id']) && 
-                                !empty($f['location']) && 
-                                !empty($f['soil_type']) && 
-                                !empty($f['water_source']); 
-                ?>
-                <tr>
-                  <td class="td-muted"><?= $i + 1 ?></td>
-                  <td>
-                    <div class="farmer-cell">
-                      <div class="avatar"><?= strtoupper(substr($f['user_name'], 0, 1)) ?></div>
-                      <div>
-                        <div class="farmer-name"><?= htmlspecialchars($f['user_name']) ?></div>
-                        <div class="farmer-email"><?= htmlspecialchars($f['email']) ?></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td><?= $has_profile ? htmlspecialchars($f['location'] ?? '') : '<span class="td-muted">—</span>' ?></td>
-                  <td><?= $has_profile && $f['land_area_hectares'] ? number_format($f['land_area_hectares'], 2) . ' ha' : '<span class="td-muted">—</span>' ?></td>
-                  <td><?= $has_profile && $f['farming_experience_years'] ? $f['farming_experience_years'] . ' yrs' : '<span class="td-muted">—</span>' ?></td>
-                  <td class="crops-cell" title="<?= htmlspecialchars($f['current_crops'] ?? '') ?>">
-                    <?= $has_profile ? htmlspecialchars($f['current_crops'] ?? '—') : '<span class="td-muted">—</span>' ?>
-                  </td>
-                  <td><?= $has_profile && $f['priority'] ? htmlspecialchars($f['priority']) : '<span class="td-muted">—</span>' ?></td>
-                  <td>
-                    <?php if ($has_profile): ?>
-                      <span class="badge badge-yes">Complete</span>
-                    <?php else: ?>
-                      <span class="badge badge-no">Pending</span>
-                    <?php endif; ?>
-                  </td>
-                  <td class="td-date"><?= date('M d, Y', strtotime($f['created_at'])) ?></td>
-                  <td>
-                    <?php if ($has_profile): ?>
-                      <button class="expand-btn" onclick="toggleDetail(<?= $f['user_id'] ?>)">View ▾</button>
-                    <?php else: ?>
-                      <span class="td-muted">—</span>
-                    <?php endif; ?>
-                  </td>
-                </tr>
-                <?php if ($has_profile): ?>
-                  <tr class="detail-row" id="detail-<?= $f['user_id'] ?>">
-                    <td colspan="10">
-                      <div class="detail-inner">
-                        <div class="detail-grid">
-                          <div class="detail-item">
-                            <label>Location</label>
-                            <p><?= htmlspecialchars($f['location'] ?? '—') ?></p>
-                          </div>
-                          <div class="detail-item">
-                            <label>Land Area</label>
-                            <p><?= $f['land_area_hectares'] ? number_format($f['land_area_hectares'], 2) . ' hectares' : '—' ?></p>
-                          </div>
-                          <div class="detail-item">
-                            <label>Soil Type</label>
-                            <p><?= htmlspecialchars($f['soil_type'] ?? '—') ?></p>
-                          </div>
-                          <div class="detail-item">
-                            <label>Water Source</label>
-                            <p><?= htmlspecialchars($f['water_source'] ?? '—') ?></p>
-                          </div>
-                          <div class="detail-item">
-                            <label>Experience</label>
-                            <p><?= $f['farming_experience_years'] ? $f['farming_experience_years'] . ' years' : '—' ?></p>
-                          </div>
-                          <div class="detail-item">
-                            <label>Budget Range</label>
-                            <p><?= htmlspecialchars($f['budget_range'] ?? '—') ?></p>
-                          </div>
-                          <div class="detail-item">
-                            <label>Priority</label>
-                            <p><?= htmlspecialchars($f['priority'] ?? '—') ?></p>
-                          </div>
-                          <div class="detail-item">
-                            <label>Last Updated</label>
-                            <p><?= $f['updated_at'] ? date('M d, Y', strtotime($f['updated_at'])) : '—' ?></p>
-                          </div>
-                          <div class="detail-item detail-full">
-                            <label>Current Crops</label>
-                            <p><?= htmlspecialchars($f['current_crops'] ?? '—') ?></p>
-                          </div>
-                          <div class="detail-item detail-full">
-                            <label>Past Crops</label>
-                            <p><?= htmlspecialchars($f['past_crops'] ?? '—') ?></p>
-                          </div>
-                          <div class="detail-item detail-full">
-                            <label>Failed Crops</label>
-                            <p><?= htmlspecialchars($f['failed_crops'] ?? '—') ?></p>
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                <?php endif; ?>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
+<!-- Search & Actions -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; gap: 16px; align-items: center;">
+    <form method="GET" action="" style="flex: 1; display: flex; gap: 12px;">
+        <input type="text" name="search" placeholder="Search by email or location…"
+               value="<?= htmlspecialchars($search) ?>"
+               style="flex: 1; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none;">
+        <button type="submit" style="padding: 0 24px; background: var(--primary-color); color: #fff; border: none; border-radius: 10px; font-weight: 600; cursor: pointer;">Search</button>
+        <?php if ($search): ?>
+            <a href="manage_farmers.php" style="display: flex; align-items: center; padding: 0 16px; color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600;">Clear Filters</a>
         <?php endif; ?>
-      </div>
-    </div>
+    </form>
+</div>
 
-  </main>
+<!-- Farmers List -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--border-color);">
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Farmer</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Location</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Land Area</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Profile</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Registered</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; text-align: center;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($farmers as $f): 
+                $has_profile = !empty($f['profile_id']) && !empty($f['location']);
+            ?>
+            <tr style="border-bottom: 1px solid var(--border-color);">
+                <td style="padding: 20px 8px;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="width: 36px; height: 36px; background: rgba(93, 184, 90, 0.1); color: var(--accent-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                            <?= strtoupper(substr($f['user_name'], 0, 1)) ?>
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; color: var(--primary-color);"><?= htmlspecialchars($f['user_name']) ?></div>
+                            <div style="font-size: 12px; color: var(--text-muted);"><?= htmlspecialchars($f['email']) ?></div>
+                        </div>
+                    </div>
+                </td>
+                <td style="padding: 20px 8px; font-size: 14px;">
+                    <?= $has_profile ? htmlspecialchars($f['location']) : '<span style="color: #999;">Not Set</span>' ?>
+                </td>
+                <td style="padding: 20px 8px; font-size: 14px;">
+                    <?= $has_profile && $f['land_area_hectares'] ? number_format($f['land_area_hectares'], 1) . ' ha' : '<span style="color: #999;">—</span>' ?>
+                </td>
+                <td style="padding: 20px 8px;">
+                    <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; background: <?= $has_profile ? '#e8f5e9' : '#fff3e0' ?>; color: <?= $has_profile ? '#1b5e20' : '#e65100' ?>;">
+                        <?= $has_profile ? 'COMPLETE' : 'PENDING' ?>
+                    </span>
+                </td>
+                <td style="padding: 20px 8px; font-size: 13px; color: var(--text-muted);">
+                    <?= date('M d, Y', strtotime($f['created_at'])) ?>
+                </td>
+                <td style="padding: 20px 8px; text-align: center;">
+                    <button onclick="toggleDetail(<?= $f['user_id'] ?>)" 
+                            style="padding: 6px 14px; background: #fff; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                        View Profile
+                    </button>
+                </td>
+            </tr>
+            <!-- Detail Row -->
+            <tr id="detail-<?= $f['user_id'] ?>" style="display: none; background: #fafafa;">
+                <td colspan="6" style="padding: 24px; border-bottom: 1px solid var(--border-color);">
+                    <?php if ($has_profile): ?>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px;">
+                            <div>
+                                <h4 style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Soil Type</h4>
+                                <p style="font-size: 14px; font-weight: 600;"><?= htmlspecialchars($f['soil_type'] ?? '—') ?></p>
+                            </div>
+                            <div>
+                                <h4 style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Water Source</h4>
+                                <p style="font-size: 14px; font-weight: 600;"><?= htmlspecialchars($f['water_source'] ?? '—') ?></p>
+                            </div>
+                            <div>
+                                <h4 style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Experience</h4>
+                                <p style="font-size: 14px; font-weight: 600;"><?= $f['farming_experience_years'] ?? '0' ?> years</p>
+                            </div>
+                            <div>
+                                <h4 style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Budget Range</h4>
+                                <p style="font-size: 14px; font-weight: 600;"><?= htmlspecialchars($f['budget_range'] ?? '—') ?></p>
+                            </div>
+                            <div style="grid-column: span 2;">
+                                <h4 style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Current Crops</h4>
+                                <p style="font-size: 14px; font-weight: 600;"><?= htmlspecialchars($f['current_crops'] ?? 'None listed') ?></p>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <p style="text-align: center; color: var(--text-muted); font-style: italic;">Farmer has not completed their profile yet.</p>
+                    <?php endif; ?>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
 </div>
 
 <script>
-  function toggleDetail(userId) {
+function toggleDetail(userId) {
     const row = document.getElementById('detail-' + userId);
-    if (!row) return;
-    row.classList.toggle('open');
-    const btn = row.previousElementSibling.querySelector('.expand-btn');
-    if (btn) btn.textContent = row.classList.contains('open') ? 'Close ▴' : 'View ▾';
-  }
+    row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
 </script>
+
 <?php require_once '../includes/footer.php'; ?>

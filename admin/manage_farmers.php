@@ -2,10 +2,10 @@
 require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
-// --- Admin Auth Guard ---
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-  header('Location: ../loginForm/login.php');
- exit;
+// --- Admin Auth Guard (session-based, not role-based) ---
+if (!isset($_SESSION['admin_id'])) {
+    header('Location: adminLogin.php');
+    exit;
 }
 
 $search = trim($_GET['search'] ?? '');
@@ -32,7 +32,7 @@ $sql = "
     LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id
     LEFT JOIN soil_types st ON fp.soil_type_id = st.id
     LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
-    WHERE u.role = 'farmer'
+    WHERE 1=1
 ";
 
 if ($search) {

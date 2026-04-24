@@ -4,6 +4,12 @@ ini_set('display_errors', 1);
 include '../includes/validate.php';
 session_start();
 
+// Already logged in as farmer? Skip login.
+if (isset($_SESSION['user_id'])) {
+    header("Location: ../farmer/dashboard.php");
+    exit();
+}
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     include '../includes/db_connect.php';
     $login_input = sanitize_input($_POST['username']);
@@ -12,6 +18,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $error = validate_login_input($login_input);
 
     if (!$error) {
+        // Only query the users table (farmers only — admins have a separate table)
         $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");
         $stmt->bind_param("ss", $login_input, $login_input);
         $stmt->execute();
@@ -20,10 +27,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($result && mysqli_num_rows($result) > 0) {
             $user = mysqli_fetch_assoc($result);
             if (password_verify($password, $user['password'])) {
+                // Set FARMER session keys only
                 $_SESSION['user_id'] = $user['user_id'];
                 $_SESSION['name']    = $user['user_name'];
-                $_SESSION['role']    = $user['role'];
-                header("Location: " . ($user['role'] === 'admin' ? '../admin/dashboard.php' : '../farmer/dashboard.php'));
+                header("Location: ../farmer/dashboard.php");
                 exit();
             } else {
                 $error = "Invalid credentials.";

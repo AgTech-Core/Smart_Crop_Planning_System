@@ -4,6 +4,7 @@ error_reporting(E_ALL);
 session_start();
 include '../includes/db_connect.php';
 
+// Farmer Auth Guard — only farmer session (user_id) allowed here
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../loginForm/login.php");
     exit();

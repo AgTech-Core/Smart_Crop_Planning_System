@@ -9,7 +9,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $email            = sanitize_input($_POST['email']);
     $password         = $_POST['password'];
     $confirm_password = $_POST['confirm_password'];
-    $role             = isset($_POST['role']) ? sanitize_input($_POST['role']) : 'farmer';
 
     $error = "";
     if (($err = validate_username($username)) !== null)             $error = $err;
@@ -26,16 +25,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $error = "Username or Email already exists.";
         } else {
             $hashed = password_hash($password, PASSWORD_DEFAULT);
-            $stmt   = $conn->prepare("INSERT INTO users (user_name, email, password, role) VALUES (?, ?, ?, ?)");
-            $stmt->bind_param("ssss", $username, $email, $hashed, $role);
+            // Insert into users table — farmers only (no role column needed)
+            $stmt   = $conn->prepare("INSERT INTO users (user_name, email, password) VALUES (?, ?, ?)");
+            $stmt->bind_param("sss", $username, $email, $hashed);
 
             if ($stmt->execute()) {
-                if ($role === 'farmer') {
-                    $uid   = $stmt->insert_id;
-                    $pstmt = $conn->prepare("INSERT INTO farmer_profiles (user_id) VALUES (?)");
-                    $pstmt->bind_param("i", $uid);
-                    $pstmt->execute();
-                }
+                $uid   = $stmt->insert_id;
+                // Always create a farmer profile row
+                $pstmt = $conn->prepare("INSERT INTO farmer_profiles (user_id) VALUES (?)");
+                $pstmt->bind_param("i", $uid);
+                $pstmt->execute();
                 header("Location: login.php?registered=success");
                 exit();
             } else {
@@ -506,20 +505,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                                class="light-input" placeholder="Repeat password" required>
                     </div>
 
-                    <!-- Role — full width -->
-                    <div class="login-form-group field-full">
-                        <label>I am registering as a…</label>
-                        <div class="role-group">
-                            <label class="role-option">
-                                <input type="radio" name="role" value="farmer" checked>
-                                🌾 Farmer
-                            </label>
-                            <label class="role-option">
-                                <input type="radio" name="role" value="admin">
-                                🛠️ Admin
-                            </label>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="form-divider"></div>

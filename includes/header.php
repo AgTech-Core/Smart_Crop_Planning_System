@@ -3,17 +3,32 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$role     = $_SESSION['role']   ?? '';
-$username = $_SESSION['name']   ?? '';
+// ── Determine who is logged in based on session KEY, not role ──
+// Admin session:  $_SESSION['admin_id']  set by admin/adminLogin.php
+// Farmer session: $_SESSION['user_id']   set by loginForm/login.php
+
+$is_admin  = isset($_SESSION['admin_id']);
+$is_farmer = isset($_SESSION['user_id']);
+
+// Derive display values from the correct session
+if ($is_admin) {
+    $username   = $_SESSION['admin_name'] ?? 'Admin';
+    $panel_type = 'admin';
+} elseif ($is_farmer) {
+    $username   = $_SESSION['name'] ?? 'Farmer';
+    $panel_type = 'farmer';
+} else {
+    $username   = '';
+    $panel_type = '';
+}
 
 // Determine base path relative to document root
-$script   = $_SERVER['SCRIPT_NAME'];
 $base = '/Smart_Crop_Planning_System/';
 
 $body_class = '';
-if ($role === 'farmer') {
+if ($panel_type === 'farmer') {
     $body_class = 'farmer-panel';
-} elseif ($role === 'admin') {
+} elseif ($panel_type === 'admin') {
     $body_class = 'admin-panel';
 }
 
@@ -29,22 +44,22 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
     <link rel="stylesheet" href="<?= $base ?>assets/css/style.css?v=<?= time() ?>">
     <!-- Global Dashboard Structure -->
     <link rel="stylesheet" href="<?= $base ?>assets/css/dashboard.css?v=<?= time() ?>">
-    <?php if ($role === 'admin'): ?>
+    <?php if ($panel_type === 'admin'): ?>
     <link rel="stylesheet" href="<?= $base ?>assets/css/admin.css?v=<?= time() ?>">
-    <?php elseif ($role === 'farmer'): ?>
+    <?php elseif ($panel_type === 'farmer'): ?>
     <link rel="stylesheet" href="<?= $base ?>assets/css/farmer.css?v=<?= time() ?>">
     <?php endif; ?>
 </head>
 <body class="<?= $body_class ?>">
 
-<?php if ($role !== ''): ?>
+<?php if ($panel_type !== ''): ?>
 <div class="layout-container">
 
-    <!-- Automatic Sidebar Inclusion based on Role -->
+    <!-- Automatic Sidebar Inclusion based on session type -->
     <?php
-        if ($role === 'admin') {
+        if ($panel_type === 'admin') {
             require_once 'adminSideBar.php';
-        } elseif ($role === 'farmer') {
+        } elseif ($panel_type === 'farmer') {
             require_once 'farmerSideBar.php';
         }
     ?>
@@ -62,16 +77,16 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
                         <line x1="3" y1="18" x2="21" y2="18"></line>
                     </svg>
                 </button>
-                <span class="topbar-title">SmartCrop <?= ucfirst($role) ?></span>
+                <span class="topbar-title">SmartCrop <?= ucfirst($panel_type) ?></span>
             </div>
             
-            <a href="<?= ($role === 'admin') ? 'dashboard.php' : 'profile.php' ?>" class="user-profile-topbar" style="text-decoration:none;">
+            <a href="<?= ($panel_type === 'admin') ? 'dashboard.php' : 'profile.php' ?>" class="user-profile-topbar" style="text-decoration:none;">
                 <div class="user-info">
                     <div class="user-name-topbar"><?= htmlspecialchars($username) ?></div>
-                    <div class="user-role-topbar"><?= htmlspecialchars($role) ?></div>
+                    <div class="user-role-topbar"><?= htmlspecialchars($panel_type) ?></div>
                 </div>
                 <div class="user-avatar-small">
-                    <?php $avatar_img = ($role === 'admin') ? 'admin.png' : 'farmer.png'; ?>
+                    <?php $avatar_img = ($panel_type === 'admin') ? 'admin.png' : 'farmer.png'; ?>
                     <img src="<?= $base ?>assets/images/<?= $avatar_img ?>" alt="User Avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                     <span style="display:none; color: #2d6a00; font-weight: bold; font-size: 18px;"><?= strtoupper(substr($username, 0, 1)) ?></span>
                 </div>

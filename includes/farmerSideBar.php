@@ -51,7 +51,7 @@ if (!isset($active_page)) { $active_page = ''; }
 
     <!-- Footer (Logout at bottom) -->
     <div class="sidebar-footer">
-        <a href="../loginForm/login.php" class="nav-item logout">
+        <a href="../loginForm/logout.php" class="nav-item logout">
             <span class="nav-icon">🚪</span>
             <span class="nav-label">Logout</span>
         </a>

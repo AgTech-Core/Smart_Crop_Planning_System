@@ -12,6 +12,12 @@ if (!isset($_SESSION['user_id'])) {
 $user_id = $_SESSION['user_id'];
 $name = $_SESSION['name'] ?? 'Farmer';
 include "../api/crop_recommend.php"; // Sets $rec, $soil, $water, $top, etc.
+
+// Prepare Top Reason early so we can use it in the hero
+$top_reason_text = "Top recommendation based on your profile.";
+if (!empty($rec['top_desc'])) $top_reason_text = $rec['top_desc'];
+if (!empty($rec['top_notes'])) $top_reason_text .= " " . $rec['top_notes'];
+$top_reason_text = trim($top_reason_text);
 ?>
 <?php
 $active_page = 'recommendations';
@@ -65,7 +71,13 @@ require_once '../includes/header.php';
                                     : 'Optimal variety for current conditions' ?>
                             </span>
                             <h2 class="hero-crop"><?= htmlspecialchars($top ?? 'Not Available') ?></h2>
-                            <div class="hero-stats">
+                            <?php if (isset($rec['top']) && $rec['top'] !== 'none'): ?>
+                            <p style="margin-top: 12px; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,0.9); background: rgba(0,0,0,0.15); padding: 12px; border-radius: 8px;">
+                                <strong>Why this is an Excellent match:</strong><br>
+                                <?= htmlspecialchars($top_reason_text) ?>
+                            </p>
+                            <?php endif; ?>
+                            <div class="hero-stats" style="margin-top: 20px;">
                                 <div class="hero-stat">
                                     <small>Match Strength</small>
                                     <strong><?= (isset($rec['top']) && $rec['top'] !== 'none') ? 'Excellent' : 'Low' ?></strong>
@@ -204,7 +216,7 @@ require_once '../includes/header.php';
                 $display_crops[] = [
                     'name'   => $top,
                     'season' => $rec['season'] ?? 'Current Season',
-                    'reason' => 'Top recommendation based on your soil, water source, and current weather conditions.',
+                    'reason' => $top_reason_text,
                     'level'  => 'top',
                     'img'    => '' // link here later e.g. "../assets/img/crops/rice.jpg"
                 ];
@@ -215,10 +227,15 @@ require_once '../includes/header.php';
                 $a = 0;
                 foreach ($rec['alternatives'] as $alt) {
                     if (!isset($alt['name']) || $alt['name'] === ($rec['top'] ?? '')) continue;
+                    
+                    $alt_reason = "Suitable for your farm conditions.";
+                    if (!empty($alt['desc'])) $alt_reason = $alt['desc'];
+                    if (!empty($alt['notes'])) $alt_reason .= " " . $alt['notes'];
+                    
                     $display_crops[] = [
                         'name'   => $alt['name'],
                         'season' => $rec['season'] ?? 'Seasonal',
-                        'reason' => $alt['reason'] ?? 'Suitable for your farm conditions.',
+                        'reason' => trim($alt_reason),
                         'level'  => $a < 2 ? 'good' : 'alt',
                         'img'    => ''
                     ];

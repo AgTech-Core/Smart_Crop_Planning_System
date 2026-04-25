@@ -85,7 +85,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
 
     if ($alert_level === 'warning') {
         $query = "
-            SELECT DISTINCT c.crop_id, c.crop_name
+            SELECT DISTINCT c.crop_id, c.crop_name, c.description, cal.notes
             FROM crops c
             JOIN calendar cal ON c.crop_id = cal.crop_id
             JOIN calendar_months cm ON cal.calendar_id = cm.calendar_id
@@ -106,7 +106,9 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
         while ($row = $result->fetch_assoc()) {
             $recommended[] = [
                 'id'   => $row['crop_id'],
-                'name' => $row['crop_name']
+                'name' => $row['crop_name'],
+                'desc' => $row['description'],
+                'notes'=> $row['notes']
             ];
         }
 
@@ -138,7 +140,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     // -------------------------------------------------------
 
     $query = "
-        SELECT DISTINCT c.crop_id, c.crop_name 
+        SELECT DISTINCT c.crop_id, c.crop_name, c.description, cal.notes 
         FROM crops c
         JOIN calendar cal ON c.crop_id = cal.crop_id
         JOIN calendar_months cm ON cal.calendar_id = cm.calendar_id
@@ -158,7 +160,9 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     while ($row = $result->fetch_assoc()) {
         $recommended[] = [
             'id'   => $row['crop_id'],
-            'name' => $row['crop_name']
+            'name' => $row['crop_name'],
+            'desc' => $row['description'],
+            'notes'=> $row['notes']
         ];
     }
 
@@ -166,6 +170,8 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
         return [
             "top"          => $recommended[0]['name'],
             "top_id"       => $recommended[0]['id'],
+            "top_desc"     => $recommended[0]['desc'],
+            "top_notes"    => $recommended[0]['notes'],
             "alternatives" => $recommended,
             "season"       => $season,
             "weather"      => $weather_desc,

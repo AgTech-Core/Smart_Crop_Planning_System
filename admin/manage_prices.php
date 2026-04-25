@@ -13,6 +13,58 @@ if (!isset($_SESSION['admin_id'])) {
 $success = '';
 $error   = '';
 
+// --- Handle Import ---
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'import') {
+    require_once '../includes/excel_helper.php';
+    if (isset($_FILES['excel_file']) && $_FILES['excel_file']['error'] === UPLOAD_ERR_OK) {
+        $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
+        if ($result['success']) {
+            $importedCount = 0;
+            $notFoundCrops = [];
+            
+            // Pre-fetch all crops to map name to ID (case-insensitive)
+            $cropMap = [];
+            $c_res = mysqli_query($conn, "SELECT crop_id, LOWER(crop_name) as cname FROM crops");
+            while ($c_row = mysqli_fetch_assoc($c_res)) {
+                $cropMap[$c_row['cname']] = $c_row['crop_id'];
+            }
+            
+            mysqli_begin_transaction($conn);
+            try {
+                $stmt = mysqli_prepare($conn, "INSERT INTO prices (crop_id, price_per_kg) VALUES (?, ?)");
+                foreach ($result['data'] as $row) {
+                    $cropName = trim(strtolower($row[0] ?? ''));
+                    $price = isset($row[1]) ? floatval($row[1]) : 0;
+                    
+                    if ($cropName && $price > 0) {
+                        if (isset($cropMap[$cropName])) {
+                            $cId = $cropMap[$cropName];
+                            mysqli_stmt_bind_param($stmt, 'id', $cId, $price);
+                            mysqli_stmt_execute($stmt);
+                            $importedCount++;
+                        } else {
+                            $notFoundCrops[] = $row[0];
+                        }
+                    }
+                }
+                mysqli_stmt_close($stmt);
+                mysqli_commit($conn);
+                $success = "Successfully imported $importedCount prices.";
+                if (!empty($notFoundCrops)) {
+                    $error = "The following crops were not found in the system and were skipped: " . implode(', ', array_unique($notFoundCrops));
+                }
+            } catch (Exception $e) {
+                mysqli_rollback($conn);
+                $error = "Failed to import prices: " . $e->getMessage();
+            }
+        } else {
+            $error = $result['error'];
+        }
+    } else {
+        $error = "Please upload a valid Excel file.";
+    }
+}
+
 // --- Handle Add ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
     $crop_id = intval($_POST['crop_id']);
@@ -80,6 +132,22 @@ while ($row = mysqli_fetch_assoc($prices_result)) {
         ⚠️ <?= htmlspecialchars($error) ?>
     </div>
 <?php endif; ?>
+
+<!-- Import Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+    <div>
+        <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Prices</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Crop Name, Price per kg</strong>.</p>
+    </div>
+    <form method="POST" action="" enctype="multipart/form-data" style="display: flex; gap: 12px; align-items: center;">
+        <input type="hidden" name="action" value="import">
+        <input type="file" name="excel_file" accept=".xlsx, .xls" required
+               style="font-size: 14px; padding: 10px; border: 1.5px dashed var(--border-color); border-radius: 8px; cursor: pointer;">
+        <button type="submit" style="height: 44px; padding: 0 24px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+            Upload Data
+        </button>
+    </form>
+</div>
 
 <!-- Add Price Card -->
 <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">

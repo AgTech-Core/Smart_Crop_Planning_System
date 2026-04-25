@@ -13,6 +13,88 @@ if (!isset($_SESSION['admin_id'])) {
 $success = '';
 $error   = '';
 
+// --- Handle Import ---
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'import') {
+    require_once '../includes/excel_helper.php';
+    if (isset($_FILES['excel_file']) && $_FILES['excel_file']['error'] === UPLOAD_ERR_OK) {
+        $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
+        if ($result['success']) {
+            $importedCount = 0;
+            
+            // Pre-fetch soil types and water sources for mapping
+            $soilMap = [];
+            $s_res = mysqli_query($conn, "SELECT id, LOWER(type_name) as tname FROM soil_types");
+            if ($s_res) while ($s_row = mysqli_fetch_assoc($s_res)) $soilMap[$s_row['tname']] = $s_row['id'];
+            
+            $waterMap = [];
+            $w_res = mysqli_query($conn, "SELECT id, LOWER(source_name) as sname FROM water_sources");
+            if ($w_res) while ($w_row = mysqli_fetch_assoc($w_res)) $waterMap[$w_row['sname']] = $w_row['id'];
+
+            mysqli_begin_transaction($conn);
+            try {
+                $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max) VALUES (?, ?, ?, ?, ?)");
+                $soil_stmt = mysqli_prepare($conn, "INSERT INTO crop_soil_requirements (crop_id, soil_type_id) VALUES (?, ?)");
+                $water_stmt = mysqli_prepare($conn, "INSERT INTO crop_water_requirements (crop_id, water_source_id) VALUES (?, ?)");
+
+                foreach ($result['data'] as $row) {
+                    $name = trim($row[0] ?? '');
+                    $season = trim(strtolower($row[1] ?? ''));
+                    $minTemp = isset($row[2]) && $row[2] !== '' ? floatval($row[2]) : null;
+                    $maxTemp = isset($row[3]) && $row[3] !== '' ? floatval($row[3]) : null;
+                    $desc = trim($row[4] ?? '');
+                    
+                    $soil_input = trim($row[5] ?? '');
+                    $water_input = trim($row[6] ?? '');
+                    
+                    if ($name && in_array($season, ['wet', 'dry', 'both'])) {
+                        mysqli_stmt_bind_param($stmt, 'sssdd', $name, $season, $desc, $minTemp, $maxTemp);
+                        mysqli_stmt_execute($stmt);
+                        $new_crop_id = mysqli_insert_id($conn);
+                        
+                        // Handle Soil Reqs
+                        if (!empty($soil_input)) {
+                            $soils = array_map('trim', explode(',', $soil_input));
+                            foreach ($soils as $s) {
+                                $s_key = strtolower($s);
+                                if (isset($soilMap[$s_key])) {
+                                    mysqli_stmt_bind_param($soil_stmt, 'ii', $new_crop_id, $soilMap[$s_key]);
+                                    mysqli_stmt_execute($soil_stmt);
+                                }
+                            }
+                        }
+                        
+                        // Handle Water Reqs
+                        if (!empty($water_input)) {
+                            $waters = array_map('trim', explode(',', $water_input));
+                            foreach ($waters as $w) {
+                                $w_key = strtolower($w);
+                                if (isset($waterMap[$w_key])) {
+                                    mysqli_stmt_bind_param($water_stmt, 'ii', $new_crop_id, $waterMap[$w_key]);
+                                    mysqli_stmt_execute($water_stmt);
+                                }
+                            }
+                        }
+
+                        $importedCount++;
+                    }
+                }
+                mysqli_stmt_close($stmt);
+                mysqli_stmt_close($soil_stmt);
+                mysqli_stmt_close($water_stmt);
+                mysqli_commit($conn);
+                $success = "Successfully imported $importedCount crops.";
+            } catch (Exception $e) {
+                mysqli_rollback($conn);
+                $error = "Failed to import crops: " . $e->getMessage();
+            }
+        } else {
+            $error = $result['error'];
+        }
+    } else {
+        $error = "Please upload a valid Excel file.";
+    }
+}
+
 // --- Handle Add ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
     $name        = trim($_POST['crop_name']);
@@ -113,6 +195,22 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
         ⚠️ <?= htmlspecialchars($error) ?>
     </div>
 <?php endif; ?>
+
+<!-- Import Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+    <div>
+        <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Crops</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Season (wet/dry/both), Min Temp, Max Temp, Description</strong>.</p>
+    </div>
+    <form method="POST" action="" enctype="multipart/form-data" style="display: flex; gap: 12px; align-items: center;">
+        <input type="hidden" name="action" value="import">
+        <input type="file" name="excel_file" accept=".xlsx, .xls" required
+               style="font-size: 14px; padding: 10px; border: 1.5px dashed var(--border-color); border-radius: 8px; cursor: pointer;">
+        <button type="submit" style="height: 44px; padding: 0 24px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+            Upload Data
+        </button>
+    </form>
+</div>
 
 <!-- Add Crop Card -->
 <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">

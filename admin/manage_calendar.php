@@ -19,6 +19,75 @@ $months_list = [
     9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec'
 ];
 
+// --- Handle Import ---
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'import') {
+    require_once '../includes/excel_helper.php';
+    if (isset($_FILES['excel_file']) && $_FILES['excel_file']['error'] === UPLOAD_ERR_OK) {
+        $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
+        if ($result['success']) {
+            $importedCount = 0;
+            $notFoundCrops = [];
+            
+            // Pre-fetch all crops to map name to ID (case-insensitive)
+            $cropMap = [];
+            $c_res = mysqli_query($conn, "SELECT crop_id, LOWER(crop_name) as cname FROM crops");
+            while ($c_row = mysqli_fetch_assoc($c_res)) {
+                $cropMap[$c_row['cname']] = $c_row['crop_id'];
+            }
+            
+            mysqli_begin_transaction($conn);
+            try {
+                $stmt = mysqli_prepare($conn, "INSERT INTO calendar (crop_id, notes) VALUES (?, ?)");
+                $stmt_m = mysqli_prepare($conn, "INSERT INTO calendar_months (calendar_id, month_at, month_type) VALUES (?, ?, ?)");
+                $type_best = 'best';
+
+                foreach ($result['data'] as $row) {
+                    $cropName = trim(strtolower($row[0] ?? ''));
+                    $startMonth = isset($row[1]) ? intval($row[1]) : 0;
+                    $endMonth = isset($row[2]) ? intval($row[2]) : 0;
+                    $notes = trim($row[3] ?? '');
+                    
+                    if ($cropName && $startMonth >= 1 && $startMonth <= 12 && $endMonth >= 1 && $endMonth <= 12) {
+                        if (isset($cropMap[$cropName])) {
+                            $cId = $cropMap[$cropName];
+                            
+                            mysqli_stmt_bind_param($stmt, 'is', $cId, $notes);
+                            mysqli_stmt_execute($stmt);
+                            $calendar_id = mysqli_insert_id($conn);
+                            
+                            // Insert range of months
+                            $start = min($startMonth, $endMonth);
+                            $end = max($startMonth, $endMonth);
+                            for ($m = $start; $m <= $end; $m++) {
+                                mysqli_stmt_bind_param($stmt_m, 'iis', $calendar_id, $m, $type_best);
+                                mysqli_stmt_execute($stmt_m);
+                            }
+                            
+                            $importedCount++;
+                        } else {
+                            $notFoundCrops[] = $row[0];
+                        }
+                    }
+                }
+                mysqli_stmt_close($stmt);
+                mysqli_stmt_close($stmt_m);
+                mysqli_commit($conn);
+                $success = "Successfully imported $importedCount planting windows.";
+                if (!empty($notFoundCrops)) {
+                    $error = "The following crops were not found in the system and were skipped: " . implode(', ', array_unique($notFoundCrops));
+                }
+            } catch (Exception $e) {
+                mysqli_rollback($conn);
+                $error = "Failed to import calendar data: " . $e->getMessage();
+            }
+        } else {
+            $error = $result['error'];
+        }
+    } else {
+        $error = "Please upload a valid Excel file.";
+    }
+}
+
 // --- Handle Add ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
     $crop_id = intval($_POST['crop_id']);
@@ -125,6 +194,22 @@ function format_months($csv, $list) {
         ⚠️ <?= htmlspecialchars($error) ?>
     </div>
 <?php endif; ?>
+
+<!-- Import Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+    <div>
+        <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Planting Windows</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Crop Name, Start Month (1-12), End Month (1-12), Notes</strong>.</p>
+    </div>
+    <form method="POST" action="" enctype="multipart/form-data" style="display: flex; gap: 12px; align-items: center;">
+        <input type="hidden" name="action" value="import">
+        <input type="file" name="excel_file" accept=".xlsx, .xls" required
+               style="font-size: 14px; padding: 10px; border: 1.5px dashed var(--border-color); border-radius: 8px; cursor: pointer;">
+        <button type="submit" style="height: 44px; padding: 0 24px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+            Upload Data
+        </button>
+    </form>
+</div>
 
 <!-- Add Calendar Card -->
 <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">

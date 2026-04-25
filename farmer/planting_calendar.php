@@ -25,7 +25,7 @@ if ($farmer_query) {
 }
 
 // Fetch planting calendar from DB
-$calendar_query = "SELECT cr.crop_name,
+$calendar_query = "SELECT cr.crop_name, c.notes,
                    (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'best')     as best_months,
                    (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'possible') as possible_months
                    FROM calendar c
@@ -38,6 +38,7 @@ if ($calendar_result && $calendar_result->num_rows > 0) {
     while ($row = $calendar_result->fetch_assoc()) {
         $crops[] = [
             'crop'     => $row['crop_name'],
+            'notes'    => $row['notes'],
             'best'     => $row['best_months']     ? array_map('intval', explode(',', $row['best_months']))     : [],
             'possible' => $row['possible_months'] ? array_map('intval', explode(',', $row['possible_months'])) : []
         ];
@@ -98,6 +99,19 @@ function get_cell_status($crop, $month) {
     if (in_array($month, $crop['possible'])) return 'possible';
     return 'not';
 }
+
+// Find Top Pick
+$top_pick = null;
+foreach ($crops as $c) {
+    if (in_array($current_month, $c['best'])) {
+        $top_pick = $c;
+        // Break early if it's one of the farmer's crops, otherwise keep looking
+        if (matches_farmer_crop($c['crop'], $farmer_crops)) {
+            break;
+        }
+    }
+}
+
 ?>
 <?php
 $active_page = 'planting_calendar';
@@ -119,6 +133,21 @@ require_once '../includes/header.php';
                     <?= $is_wet_season ? '🌧️ Current Season: Wet Season' : '☀️ Current Season: Dry Season' ?>
                 </div>
             </div>
+
+            <!-- ── Top Pick Card ────────────────────────────── -->
+            <?php if ($top_pick): ?>
+            <div class="dashboard-card" style="margin-bottom: 24px; border-left: 4px solid var(--accent-color);">
+                <div class="card-header" style="background: rgba(93, 184, 90, 0.1); color: var(--accent-color); border-bottom: none; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 20px;">⭐</span> Top Pick for <?= $current_month_name ?>
+                </div>
+                <div class="card-body" style="padding-top: 8px;">
+                    <h2 style="font-size: 24px; color: var(--primary-color); margin-bottom: 8px;"><?= htmlspecialchars($top_pick['crop']) ?></h2>
+                    <p style="color: var(--text-muted); font-size: 15px; line-height: 1.6;">
+                        <strong>Why plant now?</strong> <?= !empty($top_pick['notes']) ? htmlspecialchars($top_pick['notes']) : "This crop is currently in its optimal planting window." ?>
+                    </p>
+                </div>
+            </div>
+            <?php endif; ?>
 
             <!-- ── Legend ───────────────────────────────────── -->
             <div class="pc-legend">

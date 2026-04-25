@@ -10,6 +10,79 @@ if (!isset($_SESSION['admin_id'])) {
     exit;
 }
 
+$success = '';
+$error   = '';
+
+// --- Handle Import ---
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'import') {
+    require_once '../includes/excel_helper.php';
+    if (isset($_FILES['excel_file']) && $_FILES['excel_file']['error'] === UPLOAD_ERR_OK) {
+        $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
+        if ($result['success']) {
+            $importedCount = 0;
+            $skippedCount = 0;
+            
+            // Pre-fetch soil types and water sources
+            $soilMap = [];
+            $s_res = mysqli_query($conn, "SELECT id, LOWER(type_name) as tname FROM soil_types");
+            if ($s_res) while ($s_row = mysqli_fetch_assoc($s_res)) $soilMap[$s_row['tname']] = $s_row['id'];
+            
+            $waterMap = [];
+            $w_res = mysqli_query($conn, "SELECT id, LOWER(source_name) as sname FROM water_sources");
+            if ($w_res) while ($w_row = mysqli_fetch_assoc($w_res)) $waterMap[$w_row['sname']] = $w_row['id'];
+
+            mysqli_begin_transaction($conn);
+            try {
+                $user_stmt = mysqli_prepare($conn, "INSERT INTO users (user_name, email, password) VALUES (?, ?, ?)");
+                $prof_stmt = mysqli_prepare($conn, "INSERT INTO farmer_profiles (user_id, location, land_area_hectares, soil_type_id, water_source_id, farming_experience_years) VALUES (?, ?, ?, ?, ?, ?)");
+                
+                $default_pass = password_hash('farmer123', PASSWORD_DEFAULT);
+
+                foreach ($result['data'] as $row) {
+                    $name = trim($row[0] ?? '');
+                    $email = trim($row[1] ?? '');
+                    $location = trim($row[2] ?? '');
+                    $land = isset($row[3]) && $row[3] !== '' ? floatval($row[3]) : null;
+                    $soilStr = strtolower(trim($row[4] ?? ''));
+                    $waterStr = strtolower(trim($row[5] ?? ''));
+                    $exp = isset($row[6]) && $row[6] !== '' ? intval($row[6]) : null;
+                    
+                    if ($name && $email) {
+                        $check = mysqli_query($conn, "SELECT user_id FROM users WHERE email = '" . mysqli_real_escape_string($conn, $email) . "'");
+                        if (mysqli_num_rows($check) == 0) {
+                            mysqli_stmt_bind_param($user_stmt, 'sss', $name, $email, $default_pass);
+                            mysqli_stmt_execute($user_stmt);
+                            $new_user_id = mysqli_insert_id($conn);
+                            
+                            $soil_id = $soilMap[$soilStr] ?? null;
+                            $water_id = $waterMap[$waterStr] ?? null;
+                            
+                            mysqli_stmt_bind_param($prof_stmt, 'isdiii', $new_user_id, $location, $land, $soil_id, $water_id, $exp);
+                            mysqli_stmt_execute($prof_stmt);
+                            
+                            $importedCount++;
+                        } else {
+                            $skippedCount++;
+                        }
+                    }
+                }
+                mysqli_stmt_close($user_stmt);
+                mysqli_stmt_close($prof_stmt);
+                mysqli_commit($conn);
+                $success = "Successfully imported $importedCount farmers. (Default password is 'farmer123')";
+                if ($skippedCount > 0) $success .= " Skipped $skippedCount duplicate emails.";
+            } catch (Exception $e) {
+                mysqli_rollback($conn);
+                $error = "Failed to import farmers: " . $e->getMessage();
+            }
+        } else {
+            $error = $result['error'];
+        }
+    } else {
+        $error = "Please upload a valid Excel file.";
+    }
+}
+
 $search = trim($_GET['search'] ?? '');
 
 $sql = "
@@ -68,6 +141,34 @@ $no_profile   = $total - count($with_profile);
 <div class="page-title-box" style="margin-bottom: 28px;">
     <h1 style="font-size: 28px; font-weight: 700; color: var(--primary-color);">Registered Farmers</h1>
     <p style="color: var(--text-muted); font-size: 14px;">Oversee and manage farmer profiles and their farming status.</p>
+</div>
+
+<?php if ($success): ?>
+    <div style="padding: 16px; background: #eaf4ea; color: #1a6e18; border-radius: 12px; margin-bottom: 24px; border: 1px solid #c8e6c9; font-weight: 600;">
+        ✓ <?= htmlspecialchars($success) ?>
+    </div>
+<?php endif; ?>
+
+<?php if ($error): ?>
+    <div style="padding: 16px; background: #fdecea; color: #c62828; border-radius: 12px; margin-bottom: 24px; border: 1px solid #f5c6cb; font-weight: 600;">
+        ⚠️ <?= htmlspecialchars($error) ?>
+    </div>
+<?php endif; ?>
+
+<!-- Import Card -->
+<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+    <div>
+        <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Farmers</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Email, Location, Land Area, Soil Type, Water Source, Experience</strong>.</p>
+    </div>
+    <form method="POST" action="" enctype="multipart/form-data" style="display: flex; gap: 12px; align-items: center;">
+        <input type="hidden" name="action" value="import">
+        <input type="file" name="excel_file" accept=".xlsx, .xls" required
+               style="font-size: 14px; padding: 10px; border: 1.5px dashed var(--border-color); border-radius: 8px; cursor: pointer;">
+        <button type="submit" style="height: 44px; padding: 0 24px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+            Upload Data
+        </button>
+    </form>
 </div>
 
 <!-- Quick Stats -->

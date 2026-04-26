@@ -79,17 +79,59 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
                 <span class="topbar-title">SmartCrop <?= ucfirst($panel_type) ?></span>
             </div>
             
-            <a href="<?= ($panel_type === 'admin') ? 'dashboard.php' : 'profile.php' ?>" class="user-profile-topbar" style="text-decoration:none;">
-                <div class="user-info">
-                    <div class="user-name-topbar"><?= htmlspecialchars($username) ?></div>
-                    <div class="user-role-topbar"><?= htmlspecialchars($panel_type) ?></div>
-                </div>
-                <div class="user-avatar-small">
-                    <?php $avatar_img = ($panel_type === 'admin') ? 'admin.png' : 'farmer.png'; ?>
-                    <img src="<?= $base ?>assets/images/<?= $avatar_img ?>" alt="User Avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                    <span style="display:none; color: #2d6a00; font-weight: bold; font-size: 18px;"><?= strtoupper(substr($username, 0, 1)) ?></span>
-                </div>
-            </a>
+            <!-- User Icon with Popup (Fix 6) -->
+<div style="position:relative; display:inline-block;" id="userIconWrapper">
+    <div onclick="toggleUserPopup()" class="user-profile-topbar" style="cursor:pointer; text-decoration:none;">
+        <div class="user-info">
+            <div class="user-name-topbar"><?= htmlspecialchars($username) ?></div>
+            <div class="user-role-topbar"><?= htmlspecialchars($panel_type) ?></div>
+        </div>
+        <div class="user-avatar-small">
+            <?php $avatar_img = ($panel_type === 'admin') ? 'admin.png' : 'farmer.png'; ?>
+            <img src="<?= $base ?>assets/images/<?= $avatar_img ?>" alt="User Avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span style="display:none; color: #2d6a00; font-weight: bold; font-size: 18px;"><?= strtoupper(substr($username, 0, 1)) ?></span>
+        </div>
+    </div>
+
+    <!-- Popup -->
+    <div id="userPopup" style="display:none; position:absolute; right:0; top:60px; background:white; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.15); padding:20px; min-width:260px; z-index:9999; border:1px solid #e0e0e0;">
+        <p style="margin:0 0 4px 0;">👤 <strong><?= htmlspecialchars($username) ?></strong></p>
+        <p style="margin:0 0 4px 0; font-size:13px; color:#666;">📧 <?= htmlspecialchars($_SESSION['email'] ?? 'N/A') ?></p>
+        <p style="margin:0 0 12px 0; font-size:13px; color:#666;">🔑 <?= ucfirst($panel_type) ?></p>
+        <?php if ($is_farmer): ?>
+        <?php
+            $p_stmt = $conn->prepare("SELECT fp.*, st.type_name as soil_type, ws.source_name as water_source FROM farmer_profiles fp LEFT JOIN soil_types st ON fp.soil_type_id = st.id LEFT JOIN water_sources ws ON fp.water_source_id = ws.id WHERE fp.user_id = ?");
+            $p_stmt->bind_param("i", $_SESSION['user_id']);
+            $p_stmt->execute();
+            $p = $p_stmt->get_result()->fetch_assoc();
+            $p_stmt->close();
+        ?>
+        <hr style="border:none; border-top:1px solid #eee; margin:8px 0;">
+        <p style="font-weight:700; font-size:13px; margin:0 0 8px 0;">🌾 Farm Information</p>
+        <p style="margin:0 0 4px 0; font-size:13px;">📍 <?= htmlspecialchars($p['location'] ?? 'Not set') ?></p>
+        <p style="margin:0 0 4px 0; font-size:13px;">🌱 Soil: <?= ucfirst($p['soil_type'] ?? 'Not set') ?></p>
+        <p style="margin:0 0 4px 0; font-size:13px;">💧 Water: <?= ucfirst($p['water_source'] ?? 'Not set') ?></p>
+        <p style="margin:0 0 12px 0; font-size:13px;">📐 Land: <?= htmlspecialchars($p['land_area_hectares'] ?? 'Not set') ?> ha</p>
+        <hr style="border:none; border-top:1px solid #eee; margin:8px 0;">
+        <a href="/Smart_Crop_Planning_System/farmer/profile.php" style="color:#2e7d32; font-weight:600; display:block; margin-bottom:8px; font-size:13px; text-decoration:none;">✏️ Edit Profile</a>
+        <?php endif; ?>
+        <a href="/Smart_Crop_Planning_System/loginForm/logout.php" style="color:#c62828; font-weight:600; font-size:13px; text-decoration:none;">🚪 Logout</a>
+    </div>
+</div>
+
+<script>
+function toggleUserPopup() {
+    const popup = document.getElementById('userPopup');
+    popup.style.display = popup.style.display === 'none' ? 'block' : 'none';
+}
+document.addEventListener('click', function(e) {
+    const wrapper = document.getElementById('userIconWrapper');
+    const popup = document.getElementById('userPopup');
+    if (popup && wrapper && !wrapper.contains(e.target)) {
+        popup.style.display = 'none';
+    }
+});
+</script>
         </header>
 
         <!-- Main Page Content Starts Here -->

@@ -4,7 +4,7 @@ $page_title = 'Market Prices';
 require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
-// --- Admin Auth Guard (session-based, not role-based) ---
+// --- Admin Auth Guard ---
 if (!isset($_SESSION['admin_id'])) {
     header('Location: adminLogin.php');
     exit;
@@ -21,21 +21,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         if ($result['success']) {
             $importedCount = 0;
             $notFoundCrops = [];
-            
-            // Pre-fetch all crops to map name to ID (case-insensitive)
             $cropMap = [];
             $c_res = mysqli_query($conn, "SELECT crop_id, LOWER(crop_name) as cname FROM crops");
             while ($c_row = mysqli_fetch_assoc($c_res)) {
                 $cropMap[$c_row['cname']] = $c_row['crop_id'];
             }
-            
             mysqli_begin_transaction($conn);
             try {
                 $stmt = mysqli_prepare($conn, "INSERT INTO prices (crop_id, price_per_kg) VALUES (?, ?)");
                 foreach ($result['data'] as $row) {
                     $cropName = trim(strtolower($row[0] ?? ''));
                     $price = isset($row[1]) ? floatval($row[1]) : 0;
-                    
                     if ($cropName && $price > 0) {
                         if (isset($cropMap[$cropName])) {
                             $cId = $cropMap[$cropName];
@@ -51,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 mysqli_commit($conn);
                 $success = "Successfully imported $importedCount prices.";
                 if (!empty($notFoundCrops)) {
-                    $error = "The following crops were not found in the system and were skipped: " . implode(', ', array_unique($notFoundCrops));
+                    $error = "The following crops were not found and were skipped: " . implode(', ', array_unique($notFoundCrops));
                 }
             } catch (Exception $e) {
                 mysqli_rollback($conn);
@@ -69,7 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
     $crop_id = intval($_POST['crop_id']);
     $price   = floatval($_POST['price_per_kg']);
-
     if ($crop_id && $price > 0) {
         $stmt = mysqli_prepare($conn, "INSERT INTO prices (crop_id, price_per_kg) VALUES (?, ?)");
         mysqli_stmt_bind_param($stmt, 'id', $crop_id, $price);
@@ -77,6 +72,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $success = 'Price entry added successfully.';
         } else {
             $error = 'Failed to add price. Please try again.';
+        }
+        mysqli_stmt_close($stmt);
+    } else {
+        $error = 'Crop and a valid price are required.';
+    }
+}
+
+// --- Handle Edit --- ✅ NEW
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit') {
+    $edit_id = intval($_POST['price_id']);
+    $crop_id = intval($_POST['crop_id']);
+    $price   = floatval($_POST['price_per_kg']);
+    if ($edit_id && $crop_id && $price > 0) {
+        $stmt = mysqli_prepare($conn, "UPDATE prices SET crop_id=?, price_per_kg=? WHERE price_id=?");
+        mysqli_stmt_bind_param($stmt, 'idi', $crop_id, $price, $edit_id);
+        if (mysqli_stmt_execute($stmt)) {
+            $success = 'Price updated successfully.';
+        } else {
+            $error = 'Failed to update price.';
         }
         mysqli_stmt_close($stmt);
     } else {
@@ -96,6 +110,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
+// --- Prefill for Edit --- ✅ NEW
+$edit_price = null;
+if (isset($_GET['edit_id'])) {
+    $eid = intval($_GET['edit_id']);
+    $e_res = mysqli_query($conn, "SELECT * FROM prices WHERE price_id = $eid");
+    if ($e_res) $edit_price = mysqli_fetch_assoc($e_res);
+}
+
 // --- Fetch crops for dropdown ---
 $crops_result = mysqli_query($conn, "SELECT crop_id, crop_name FROM crops ORDER BY crop_name ASC");
 $crops = [];
@@ -104,8 +126,8 @@ while ($row = mysqli_fetch_assoc($crops_result)) {
 }
 
 // --- Fetch all prices ---
-$prices_result = mysqli_query($conn, 
-    "SELECT cp.price_id, c.crop_name, cp.price_per_kg, cp.updated_at
+$prices_result = mysqli_query($conn,
+    "SELECT cp.price_id, c.crop_name, cp.crop_id, cp.price_per_kg, cp.updated_at
      FROM prices cp
      JOIN crops c ON cp.crop_id = c.crop_id
      ORDER BY cp.updated_at DESC"
@@ -143,19 +165,31 @@ while ($row = mysqli_fetch_assoc($prices_result)) {
         <input type="hidden" name="action" value="import">
         <input type="file" name="excel_file" accept=".xlsx, .xls" required
                style="font-size: 14px; padding: 10px; border: 1.5px dashed var(--border-color); border-radius: 8px; cursor: pointer;">
-        <button type="submit" style="height: 44px; padding: 0 24px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
+        <button type="submit" style="height: 44px; padding: 0 24px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;">
             Upload Data
         </button>
     </form>
 </div>
 
-<!-- Add Price Card -->
+<!-- Add / Edit Price Card -->
 <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">
-    <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">New Price Entry</h3>
-    
+    <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">
+        <?= $edit_price ? '✏️ Edit Price Entry' : 'New Price Entry' ?>
+    </h3>
+
+    <?php if ($edit_price): ?>
+        <div style="padding: 10px 16px; background: #fff8e1; border: 1px solid #ffe082; border-radius: 8px; margin-bottom: 20px; font-size: 13px; color: #5d4037;">
+            ✏️ You are editing a price entry —
+            <a href="manage_prices.php" style="color: #c62828; font-weight: 600;">Cancel Edit</a>
+        </div>
+    <?php endif; ?>
+
     <form method="POST" action="">
-        <input type="hidden" name="action" value="add">
-        
+        <input type="hidden" name="action" value="<?= $edit_price ? 'edit' : 'add' ?>">
+        <?php if ($edit_price): ?>
+            <input type="hidden" name="price_id" value="<?= $edit_price['price_id'] ?>">
+        <?php endif; ?>
+
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;">
             <div class="form-group">
                 <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Select Crop</label>
@@ -163,21 +197,30 @@ while ($row = mysqli_fetch_assoc($prices_result)) {
                         style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; appearance: none; background: #fff;">
                     <option value="">— Select Crop —</option>
                     <?php foreach ($crops as $crop): ?>
-                        <option value="<?= $crop['crop_id'] ?>"><?= htmlspecialchars($crop['crop_name']) ?></option>
+                        <option value="<?= $crop['crop_id'] ?>"
+                            <?= ($edit_price['crop_id'] ?? '') == $crop['crop_id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($crop['crop_name']) ?>
+                        </option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            
+
             <div class="form-group">
                 <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Price per kg (₱)</label>
                 <input type="number" name="price_per_kg" step="0.01" min="0.01" placeholder="e.g. 35.00" required
+                       value="<?= htmlspecialchars($edit_price['price_per_kg'] ?? '') ?>"
                        style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none;">
             </div>
 
-            <div style="display: flex; align-items: flex-end;">
-                <button type="submit" style="height: 48px; width: 100%; background: var(--primary-color); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;">
-                    Save Entry
+            <div style="display: flex; align-items: flex-end; gap: 12px;">
+                <button type="submit" style="height: 48px; flex:1; background: var(--primary-color); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;">
+                    <?= $edit_price ? 'Update Entry' : 'Save Entry' ?>
                 </button>
+                <?php if ($edit_price): ?>
+                    <a href="manage_prices.php" style="height: 48px; padding: 0 16px; background: #fff; border: 1.5px solid #ccc; color: #555; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration:none; display:flex; align-items:center;">
+                        Cancel
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
     </form>
@@ -186,7 +229,7 @@ while ($row = mysqli_fetch_assoc($prices_result)) {
 <!-- Prices Table Card -->
 <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
     <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">Price History</h3>
-    
+
     <table style="width: 100%; border-collapse: collapse; text-align: left;">
         <thead>
             <tr style="border-bottom: 2px solid var(--border-color);">
@@ -211,10 +254,16 @@ while ($row = mysqli_fetch_assoc($prices_result)) {
                     <?= date('M d, Y', strtotime($p['updated_at'])) ?>
                 </td>
                 <td style="padding: 20px 8px; text-align: center;">
+                    <!-- Edit Button ✅ NEW -->
+                    <a href="?edit_id=<?= $p['price_id'] ?>"
+                       style="display:inline-block; margin-right:6px; padding: 6px 12px; background: #e8f5e9; border: 1.5px solid #c8e6c9; color: #2e7d32; border-radius: 8px; font-size: 12px; font-weight: 600; text-decoration:none;">
+                        Edit
+                    </a>
+                    <!-- Delete Button -->
                     <form method="POST" action="" style="display:inline" onsubmit="return confirm('Delete this price entry?')">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="price_id" value="<?= $p['price_id'] ?>">
-                        <button type="submit" style="padding: 6px 12px; background: #fff; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                        <button type="submit" style="padding: 6px 12px; background: #fff; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
                             Delete
                         </button>
                     </form>

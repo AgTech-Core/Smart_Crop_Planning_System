@@ -279,7 +279,9 @@ require_once '../includes/header.php';
 
                 <!-- Submit -->
                 <div class="form-footer">
-                    <button type="submit" class="btn-primary">Save Profile</button>
+                    <button type="submit" class="btn-primary">
+    <?= $profile ? 'Update Profile' : 'Save Profile' ?>
+</button>
                 </div>
 
             </form>

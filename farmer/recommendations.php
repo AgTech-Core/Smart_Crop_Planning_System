@@ -25,7 +25,7 @@ require_once '../includes/header.php';
 ?>
 
         <!-- PAGE CONTENT -->
-        <main class="page-content">
+
 
             <h1 class="page-title">Crop Recommendations</h1>
             <p class="page-subtitle">Personalized agricultural insights for your farm</p>
@@ -291,9 +291,7 @@ require_once '../includes/header.php';
 
             <?php endif; /* end not danger */ ?>
 
-        </main>
-    </div>
-</div>
+
 
 <script>
 function toggleSidebar() {

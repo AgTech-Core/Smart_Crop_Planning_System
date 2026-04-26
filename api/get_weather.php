@@ -22,30 +22,47 @@ if (!empty($search_query)) {
         if (!empty($search_data['results'][0])) {
             $lat    = $search_data['results'][0]['latitude'];
             $lon    = $search_data['results'][0]['longitude'];
-            $name   = $search_data['results'][0]['name'];
-            $admin1 = $search_data['results'][0]['admin1'] ?? '';
-            $region = $name . ($admin1 ? ", $admin1" : "");
+            $geo_name = $search_data['results'][0]['name'];
+            $admin1   = $search_data['results'][0]['admin1'] ?? '';
+            $region   = $geo_name . ($admin1 ? ", $admin1" : "");
         }
     }
 }
 
-// Build Weather API URL
-$url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,wind_speed_10m,rain,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min,rain_sum&timezone=Asia/Manila&forecast_days=5";
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-// FIX 3: Wrap in error check — graceful offline handling
-$response = @file_get_contents($url);
+$cache_key = "weather_" . md5($lat . "_" . $lon);
+$cache_time_key = $cache_key . "_time";
 
-if (!$response) {
-    // Offline or API failed — show friendly message, don't crash
-    $data = null;
-    $weather = null;
-    $alert_level   = "offline";
-    $alert_message = "No internet connection. Weather data unavailable. Please connect to the internet for live updates.";
-    $alert_color   = "#95a5a6";
-    $alert_icon    = "🌐";
-    $alert_label   = "CONNECTION ERROR";
+if (isset($_SESSION[$cache_key]) && isset($_SESSION[$cache_time_key]) && (time() - $_SESSION[$cache_time_key] < 3600)) {
+    $data = $_SESSION[$cache_key];
 } else {
-    $data = json_decode($response, true);
+    // Build Weather API URL
+    $url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,wind_speed_10m,rain,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min,rain_sum&timezone=Asia/Manila&forecast_days=5";
+
+    // FIX 3: Wrap in error check — graceful offline handling
+    $response = @file_get_contents($url);
+
+    if (!$response) {
+        // Offline or API failed — show friendly message, don't crash
+        $data = null;
+        $weather = null;
+        $alert_level   = "offline";
+        $alert_message = "No internet connection. Weather data unavailable. Please connect to the internet for live updates.";
+        $alert_color   = "#95a5a6";
+        $alert_icon    = "🌐";
+        $alert_label   = "CONNECTION ERROR";
+    } else {
+        $data = json_decode($response, true);
+        // Cache the successful response
+        $_SESSION[$cache_key] = $data;
+        $_SESSION[$cache_time_key] = time();
+    }
+}
+
+if ($data) {
 
     // Fallback if API returns error
     if (!$data || isset($data['error'])) {

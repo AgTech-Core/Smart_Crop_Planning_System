@@ -119,7 +119,7 @@ require_once '../includes/header.php';
 ?>
 
         <!-- PAGE CONTENT -->
-        <main class="page-content">
+
 
             <h1 class="page-title">🌿 Planting Calendar</h1>
             <p class="pc-subtitle">Philippine crop planting guide by month</p>
@@ -214,9 +214,7 @@ require_once '../includes/header.php';
                 </div>
             </div>
 
-        </main>
-    </div>
-</div>
+
 
 <script>
 function toggleSidebar() {

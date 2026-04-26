@@ -138,7 +138,7 @@ require_once '../includes/header.php';
 ?>
 
         <!-- PAGE CONTENT -->
-        <main class="page-content">
+
 
             <h1 class="page-title">Farmer Profile</h1>
 
@@ -286,9 +286,7 @@ require_once '../includes/header.php';
 
             </form>
 
-        </main>
-    </div>
-</div>
+
 
 <script>
 function toggleSidebar() {

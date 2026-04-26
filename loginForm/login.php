@@ -30,6 +30,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 // Set FARMER session keys only
                 $_SESSION['user_id'] = $user['user_id'];
                 $_SESSION['name']    = $user['user_name'];
+                $_SESSION['email']   = $user['email'];
                 header("Location: ../farmer/dashboard.php");
                 exit();
             } else {

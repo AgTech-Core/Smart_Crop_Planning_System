@@ -254,6 +254,19 @@ body {
   max-width: 500px;
 }
 
+/* --- SCROLL REVEAL ANIMATIONS ------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
 /* --- SHARED SECTION HELPERS --------------------------------- */
 .section-inner {
   /* Full-width sections use this to constrain text/content

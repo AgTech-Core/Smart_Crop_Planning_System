@@ -71,8 +71,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ── Active Nav Link Highlight on Scroll ─────────────────── */
-    const sections = document.querySelectorAll('section[id]');
     const navLinks = document.querySelectorAll('.nav-links a, #mobileMenu a');
+    const validIds = Array.from(navLinks).map(link => link.getAttribute('href').substring(1));
+    const sections = Array.from(document.querySelectorAll('section[id]')).filter(sec => validIds.includes(sec.id));
 
     if (sections.length && navLinks.length) {
         const highlightNav = () => {

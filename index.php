@@ -99,7 +99,7 @@ function icon(string $name, string $cls = ''): string {
 </section>
 
 <!-- ── FEATURES ───────────────────────────────────────────────────── -->
-<section class="section-features" id="features">
+<section class="section-features reveal" id="features">
   <div class="section-inner">
     <h2 class="section-title">Our Features</h2>
     <div class="features-grid">
@@ -117,7 +117,7 @@ function icon(string $name, string $cls = ''): string {
 </section>
 
 <!-- ── QUOTE ─────────────────────────────────────────────────────── -->
-<section class="section-quote">
+<section class="section-quote reveal">
   <div class="section-inner">
     <blockquote class="quote-text">
       "The farmer is the only man in our economy who buys everything at retail, sells everything at wholesale, and pays the freight both ways."
@@ -127,7 +127,7 @@ function icon(string $name, string $cls = ''): string {
 </section>
 
 <!-- ── ABOUT ─────────────────────────────────────────────────────── -->
-<section id="about" class="section-about">
+<section id="about" class="section-about reveal">
   <div class="section-inner">
     <h2 class="section-title">About SmartCrop</h2>
     <p class="about-text">
@@ -143,7 +143,7 @@ function icon(string $name, string $cls = ''): string {
 </section>
 
 <!-- ── TESTIMONIALS ───────────────────────────────────────────────── -->
-<section id="feedback" class="section-feedback">
+<section id="feedback" class="section-feedback reveal">
   <div class="section-inner">
     <h2 class="section-title">What Farmers Say</h2>
     <div class="feedback-grid">
@@ -170,7 +170,7 @@ function icon(string $name, string $cls = ''): string {
 </section>
 
 <!-- ── CONTACT ────────────────────────────────────────────────────── -->
-<section id="contact" class="section-contact">
+<section id="contact" class="section-contact reveal">
   <div class="section-inner">
     <h2 class="section-title">Contact Us</h2>
     <div class="contact-grid">

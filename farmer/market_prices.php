@@ -49,7 +49,7 @@ require_once '../includes/header.php';
 ?>
 
         <!-- PAGE CONTENT -->
-        <main class="page-content">
+
 
             <h1 class="page-title">Market Prices</h1>
 
@@ -93,9 +93,7 @@ require_once '../includes/header.php';
                 </div>
             </div>
 
-        </main>
-    </div>
-</div>
+
 
 <script>
 function toggleSidebar() {

@@ -1,7 +1,7 @@
 <?php
 // admin/manage_calendar.php
+session_start();
 $page_title = 'Planting Calendar';
-require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
@@ -9,6 +9,8 @@ if (!isset($_SESSION['admin_id'])) {
     header('Location: adminLogin.php');
     exit;
 }
+
+require_once '../includes/header.php';
 
 $success = '';
 $error   = '';

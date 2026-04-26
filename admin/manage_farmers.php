@@ -1,7 +1,7 @@
 <?php
 // admin/manage_farmers.php
+session_start();
 $page_title = 'Registered Farmers';
-require_once '../includes/header.php';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard (session-based, not role-based) ---
@@ -9,6 +9,8 @@ if (!isset($_SESSION['admin_id'])) {
     header('Location: adminLogin.php');
     exit;
 }
+
+require_once '../includes/header.php';
 
 $success = '';
 $error   = '';

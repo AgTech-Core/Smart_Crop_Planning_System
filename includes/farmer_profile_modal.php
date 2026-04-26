@@ -1,17 +1,46 @@
 <?php
-// Fetch current profile
-$p_stmt = $conn->prepare("
-    SELECT fp.*, st.type_name as soil_type, ws.source_name as water_source, u.email 
-    FROM users u
-    LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id 
-    LEFT JOIN soil_types st ON fp.soil_type_id = st.id 
-    LEFT JOIN water_sources ws ON fp.water_source_id = ws.id 
-    WHERE u.user_id = ?
-");
-$p_stmt->bind_param("i", $_SESSION['user_id']);
-$p_stmt->execute();
-$profile_data = $p_stmt->get_result()->fetch_assoc();
-$p_stmt->close();
+if (!isset($conn)) require_once __DIR__ . '/db_connect.php';
+$profile_data = [];
+
+if (!empty($_SESSION['user_id']) && isset($conn) && $conn) {
+    $has_soil_join = false;
+    $has_water_join = false;
+
+    $soil_col = $conn->query("SHOW COLUMNS FROM farmer_profiles LIKE 'soil_type_id'");
+    $water_col = $conn->query("SHOW COLUMNS FROM farmer_profiles LIKE 'water_source_id'");
+    $soil_tbl = $conn->query("SHOW TABLES LIKE 'soil_types'");
+    $water_tbl = $conn->query("SHOW TABLES LIKE 'water_sources'");
+
+    if ($soil_col && $soil_col->num_rows > 0 && $water_col && $water_col->num_rows > 0
+        && $soil_tbl && $soil_tbl->num_rows > 0 && $water_tbl && $water_tbl->num_rows > 0) {
+        $has_soil_join = true;
+        $has_water_join = true;
+    }
+
+    if ($has_soil_join && $has_water_join) {
+        $query = "SELECT fp.*, st.type_name as soil_type, ws.source_name as water_source, u.email "
+               . "FROM users u "
+               . "LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id "
+               . "LEFT JOIN soil_types st ON fp.soil_type_id = st.id "
+               . "LEFT JOIN water_sources ws ON fp.water_source_id = ws.id "
+               . "WHERE u.user_id = ?";
+    } else {
+        $query = "SELECT fp.*, fp.soil_type as soil_type, fp.water_source as water_source, u.email "
+               . "FROM users u "
+               . "LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id "
+               . "WHERE u.user_id = ?";
+    }
+
+    $p_stmt = $conn->prepare($query);
+    if ($p_stmt) {
+        $p_stmt->bind_param("i", $_SESSION['user_id']);
+        $p_stmt->execute();
+        $result = $p_stmt->get_result();
+        $profile_data = $result ? $result->fetch_assoc() : [];
+        $p_stmt->close();
+    }
+}
+
 ?>
 
 <!-- Farmer Profile Modal -->

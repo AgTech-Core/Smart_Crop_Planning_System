@@ -45,6 +45,7 @@ if (empty($prices)) {
 }
 
 $active_page = 'market_prices';
+$page_title = 'Market Prices';
 require_once '../includes/header.php';
 ?>
 
@@ -53,7 +54,7 @@ require_once '../includes/header.php';
 
             <h1 class="page-title">Market Prices</h1>
 
-            <div class="content-card">
+            <div class="content-card card">
                 <h3>Latest Crop Prices</h3>
 
                 <div class="table-wrapper">
@@ -94,11 +95,5 @@ require_once '../includes/header.php';
             </div>
 
 
-
-<script>
-function toggleSidebar() {
-    document.getElementById('sidebarNav').classList.toggle('collapsed');
-}
-</script>
 
 <?php require_once '../includes/footer.php'; ?>

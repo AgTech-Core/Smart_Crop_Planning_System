@@ -21,6 +21,7 @@ $current_year = date('Y');
 </div> <!-- End of .layout-container -->
 
 <!-- Layout Scripts -->
+<script src="<?= $base ?>assets/js/dashboard.js"></script>
 <script>
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebarNav');

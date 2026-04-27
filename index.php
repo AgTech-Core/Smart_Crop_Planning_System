@@ -57,8 +57,7 @@ function icon(string $name, string $cls = ''): string {
 <!-- ── NAVBAR ─────────────────────────────────────────────────────── -->
 <nav class="navbar" id="navbar">
   <a href="#home" class="nav-logo">
-    <span class="logo-placeholder">[logo]</span>
-    SmartCrop
+    <span style="color:#2d6a4f;">Smart</span><span style="color:#f59e0b;">crop</span>
   </a>
   <ul class="nav-links" id="nav-links">
     <li><a href="#home">Home</a></li>
@@ -93,7 +92,7 @@ function icon(string $name, string $cls = ''): string {
     </h1>
     <p class="hero-sub">
       Empowering Filipino farmers with data-driven insights, crop
-      recommendations, and market intelligence.
+      recommendations, and Better decision-making.
     </p>
   </div>
 </section>

@@ -85,7 +85,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
 
     if ($alert_level === 'warning') {
         $query = "
-            SELECT DISTINCT c.crop_id, c.crop_name, c.description, cal.notes
+            SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image, cal.notes
             FROM crops c
             JOIN calendar cal ON c.crop_id = cal.crop_id
             JOIN calendar_months cm ON cal.calendar_id = cm.calendar_id
@@ -108,6 +108,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
                 'id'   => $row['crop_id'],
                 'name' => $row['crop_name'],
                 'desc' => $row['description'],
+                'image'=> $row['image'],
                 'notes'=> $row['notes']
             ];
         }
@@ -140,7 +141,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     // -------------------------------------------------------
 
     $query = "
-        SELECT DISTINCT c.crop_id, c.crop_name, c.description, cal.notes 
+        SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image, cal.notes 
         FROM crops c
         JOIN calendar cal ON c.crop_id = cal.crop_id
         JOIN calendar_months cm ON cal.calendar_id = cm.calendar_id
@@ -162,6 +163,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
             'id'   => $row['crop_id'],
             'name' => $row['crop_name'],
             'desc' => $row['description'],
+            'image'=> $row['image'],
             'notes'=> $row['notes']
         ];
     }
@@ -172,6 +174,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
             "top_id"       => $recommended[0]['id'],
             "top_desc"     => $recommended[0]['desc'],
             "top_notes"    => $recommended[0]['notes'],
+            "top_image"    => $recommended[0]['image'],
             "alternatives" => $recommended,
             "season"       => $season,
             "weather"      => $weather_desc,

@@ -24,7 +24,17 @@ if ($is_admin) {
 }
 
 // Determine base path relative to document root
-$base = '/Smart_Crop_Planning_System/';
+// Determine relative base path based on folder depth
+$script_path = str_replace('\\', '/', $_SERVER['SCRIPT_NAME']);
+$project_name = 'Smart_Crop_Planning_System';
+$base = '/';
+if (strpos($script_path, "/$project_name/") !== false) {
+    $base = "/$project_name/";
+}
+
+// Fallback for asset linking: detect if we are in a subfolder to prepend ../
+$is_in_subfolder = (strpos($_SERVER['PHP_SELF'], '/farmer/') !== false || strpos($_SERVER['PHP_SELF'], '/admin/') !== false || strpos($_SERVER['PHP_SELF'], '/api/') !== false);
+$rel_base = $is_in_subfolder ? '../' : '';
 
 $body_class = '';
 if ($panel_type === 'farmer') {
@@ -35,12 +45,56 @@ if ($panel_type === 'farmer') {
 
 $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
 ?>
+<?php
+// Global helper for crop images
+if (!function_exists('crop_img_path')) {
+    function crop_img_path($crop_name, $db_image = null) {
+        $is_in_subfolder = (strpos($_SERVER['PHP_SELF'], '/farmer/') !== false || strpos($_SERVER['PHP_SELF'], '/admin/') !== false || strpos($_SERVER['PHP_SELF'], '/api/') !== false);
+        $rel_base = $is_in_subfolder ? '../' : '';
+
+        // If we have a specific image from the DB, use it
+        if (!empty($db_image)) {
+            return $rel_base . 'assets/images/' . $db_image;
+        }
+        
+        $key = strtolower(trim($crop_name));
+        $clean_name = str_replace([' ', '(', ')'], ['_', '', ''], $key);
+        
+        // Check for specific manual mappings
+        $map = [
+            'rice (irrigated)'  => 'rice.png',
+            'corn (yellow)'     => 'corn_yellow.png',
+            'mung bean'         => 'mung_bean.png',
+            'sweet potato'      => 'sweet_potato.png',
+            'bell pepper'       => 'bellpaper.jpg',
+            'white corn'        => 'whitecorn.jpg',
+        ];
+        
+        if (isset($map[$key])) {
+            return $rel_base . 'assets/images/' . $map[$key];
+        }
+
+        // Try to find the file with common extensions
+        $extensions = ['png', 'jpg', 'jpeg', 'webp'];
+        foreach ($extensions as $ext) {
+            $filename = $clean_name . '.' . $ext;
+            $disk_path = __DIR__ . '/../assets/images/' . $filename;
+            if (file_exists($disk_path)) {
+                return $rel_base . 'assets/images/' . $filename;
+            }
+        }
+        
+        // Default fallback if nothing found
+        return $rel_base . 'assets/images/sprout_placeholder.png'; 
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartCrop | <?= ($panel_type === 'farmer') ? 'Dashboard' : htmlspecialchars($page_title_display) ?></title>
+    <title>SmartCrop | <?= htmlspecialchars($page_title_display) ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Inter:wght@400;500;600&family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $base ?>assets/css/style.css?v=<?= time() ?>">
     <!-- Dashboard Structure Merged into style.css -->
@@ -49,11 +103,25 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
     <?php elseif ($panel_type === 'farmer'): ?>
     <link rel="stylesheet" href="<?= $base ?>assets/css/farmer.css?v=<?= time() ?>">
     <?php endif; ?>
+    <style>
+    .card, .report-section {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+
+    .nav-item:hover .nav-icon {
+        filter: drop-shadow(0 0 5px rgba(93, 184, 90, 0.5));
+    }
+    </style>
 </head>
 <body class="<?= $body_class ?>">
 
 <?php if ($is_farmer): ?>
-    <?php require_once 'farmer_profile_modal.php'; ?>
+    <?php require_once __DIR__ . '/farmer_profile_modal.php'; ?>
 <?php endif; ?>
 
 <?php if ($panel_type !== ''): ?>
@@ -62,9 +130,9 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
     <!-- Automatic Sidebar Inclusion based on session type -->
     <?php
         if ($panel_type === 'admin') {
-            require_once 'adminSideBar.php';
+            require_once __DIR__ . '/adminSideBar.php';
         } elseif ($panel_type === 'farmer') {
-            require_once 'farmerSideBar.php';
+            require_once __DIR__ . '/farmerSideBar.php';
         }
     ?>
 

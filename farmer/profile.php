@@ -134,6 +134,7 @@ $priority_options = ["maximize_profit" => "Maximize Profit", "minimize_risk" => 
 ?>
 <?php
 $active_page = 'profile';
+$page_title = 'Farmer Profile';
 require_once '../includes/header.php';
 ?>
 
@@ -148,7 +149,7 @@ require_once '../includes/header.php';
                 <div class="alert-error">❌ <?= htmlspecialchars($message) ?></div>
             <?php endif; ?>
 
-            <form id="profileForm" method="POST" class="profile-card">
+            <form id="profileForm" method="POST" class="profile-card card">
 
                 <!-- Farm Details -->
                 <section class="form-section">
@@ -289,10 +290,6 @@ require_once '../includes/header.php';
 
 
 <script>
-function toggleSidebar() {
-    document.getElementById('sidebarNav').classList.toggle('collapsed');
-}
-
 document.querySelectorAll('.goal-option input[type="radio"]').forEach(function(radio) {
     radio.addEventListener('change', function() {
         document.querySelectorAll('.goal-option').forEach(function(el) {

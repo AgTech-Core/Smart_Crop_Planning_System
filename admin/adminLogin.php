@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .login-left-photo {
             position: absolute;
             inset: 0;
-            background: #1e3a1e;
+            background: #1e3a1e url('../assets/images/farm.png');
             background-size: cover;
             background-position: center;
             z-index: 0;
@@ -163,9 +163,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding: 48px 40px;
         }
 
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
         .login-form-container {
             width: 100%;
             max-width: 420px;
+            animation: popIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .login-title {
@@ -206,14 +218,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             color: #1a2e1a;
             background: #ffffff;
             outline: none;
-            transition: border-color 0.15s, box-shadow 0.15s;
+            transition: all 0.3s ease;
         }
 
         .light-input::placeholder { color: #b5bfb5; }
 
         .light-input:focus {
             border-color: #5db85a;
-            box-shadow: 0 0 0 3px rgba(93,184,90,0.14);
+            box-shadow: 0 0 0 4px rgba(93, 184, 90, 0.15);
+            transform: scale(1.01);
         }
 
         .light-btn {
@@ -228,7 +241,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             font-family: 'DM Sans', sans-serif;
             letter-spacing: 0.2px;
             cursor: pointer;
-            transition: background 0.18s, transform 0.12s, box-shadow 0.18s;
+            transition: all 0.3s ease;
             box-shadow: 0 2px 10px rgba(26,46,26,0.22);
             margin-top: 8px;
             margin-bottom: 22px;
@@ -236,11 +249,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .light-btn:hover {
             background: #243d24;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 16px rgba(26,46,26,0.30);
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(26,46,26,0.30);
         }
-
-        .light-btn:active { transform: translateY(0); }
 
         .farmer-link {
             text-align: center;
@@ -254,8 +265,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             text-decoration: none;
         }
 
-        .farmer-link a:hover { text-decoration: underline; }
-
         .login-alert {
             padding: 12px 16px;
             border-radius: 9px;
@@ -267,9 +276,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .login-alert.error {
+            animation: shake 0.4s ease-in-out;
             background: #fdecea;
             color: #c62828;
             border: 1px solid #f5c6cb;
+        }
+
+        .login-left-photo {
+            position: absolute;
+            inset: 0;
+            background: #1e3a1e url('../assets/images/farm.png');
+            background-size: cover;
+            background-position: center;
+            z-index: 0;
+            transition: transform 10s linear;
+        }
+
+        .admin-login-page:hover .login-left-photo {
+            transform: scale(1.1);
         }
 
         @media (max-width: 820px) {
@@ -283,12 +307,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- LEFT: Hero panel -->
     <div class="login-left">
-        <div class="login-left-photo"></div>
+        <div class="login-left-photo" style="background-image: url('../assets/images/farm.png'); background-size: cover; background-position: center;"></div>
         <div class="login-left-bg"></div>
 
         <div class="login-logo-box">
-            <img src="../assets/images/logo.png" alt="SmartCrop" onerror="this.style.display='none'">
-            <span class="login-logo-name">SmartCrop</span>
+            <span class="login-logo-name"><span style="color:#2d6a4f;">Smart</span><span style="color:#f59e0b;">crop</span></span>
             <span class="admin-badge">Admin</span>
         </div>
 

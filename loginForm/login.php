@@ -160,27 +160,38 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             padding: 48px 40px;
         }
 
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
         .login-form-container {
             width: 100%;
             max-width: 420px;
+            animation: popIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .login-title {
             font-family: 'DM Serif Display', serif;
             font-size: 34px;
             font-weight: 400;
-            color: var(--text-primary, #1a2e1a);
+            color: #1a2e1a;
             margin-bottom: 6px;
             letter-spacing: -0.5px;
         }
 
         .login-subtitle {
             font-size: 14px;
-            color: var(--text-secondary, #6b7a6b);
+            color: #6b7a6b;
             margin-bottom: 32px;
         }
 
-        /* ── Form groups ──────────────────────────────────────── */
         .login-form-group {
             margin-bottom: 18px;
         }
@@ -189,11 +200,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             display: block;
             font-size: 13px;
             font-weight: 600;
-            color: var(--text-secondary, #6b7a6b);
+            color: #6b7a6b;
             margin-bottom: 7px;
         }
 
-        /* ── Inputs ───────────────────────────────────────────── */
         .light-input {
             width: 100%;
             height: 48px;
@@ -202,10 +212,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             border-radius: 10px;
             font-size: 14px;
             font-family: 'DM Sans', sans-serif;
-            color: var(--text-primary, #1a2e1a);
+            color: #1a2e1a;
             background: #ffffff;
             outline: none;
-            transition: border-color 0.15s, box-shadow 0.15s;
+            transition: all 0.3s ease;
         }
 
         .light-input::placeholder {
@@ -213,11 +223,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         .light-input:focus {
-            border-color: var(--sidebar-accent, #5db85a);
-            box-shadow: 0 0 0 3px rgba(93, 184, 90, 0.14);
+            border-color: #5db85a;
+            box-shadow: 0 0 0 4px rgba(93, 184, 90, 0.15);
+            transform: scale(1.01);
         }
 
-        /* ── Checkbox row ─────────────────────────────────────── */
         .checkbox-group {
             display: flex;
             align-items: center;
@@ -228,25 +238,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         .checkbox-group input[type="checkbox"] {
             width: 17px;
             height: 17px;
-            accent-color: var(--sidebar-accent, #5db85a);
-            cursor: pointer;
-            border-radius: 4px;
-            flex-shrink: 0;
-        }
-
-        .checkbox-group label {
-            font-size: 13.5px;
-            font-weight: 500;
-            color: var(--text-secondary, #6b7a6b);
-            margin: 0;
+            accent-color: #5db85a;
             cursor: pointer;
         }
 
-        /* ── Submit button ────────────────────────────────────── */
         .light-btn {
             width: 100%;
             height: 50px;
-            background: var(--sidebar-bg, #1a2e1a);
+            background: #1a2e1a;
             color: #ffffff;
             border: none;
             border-radius: 10px;
@@ -255,84 +254,60 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             font-family: 'DM Sans', sans-serif;
             letter-spacing: 0.2px;
             cursor: pointer;
-            transition: background 0.18s, transform 0.12s, box-shadow 0.18s;
+            transition: all 0.3s ease;
             box-shadow: 0 2px 10px rgba(26, 46, 26, 0.22);
             margin-bottom: 22px;
         }
 
         .light-btn:hover {
             background: #243d24;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 16px rgba(26, 46, 26, 0.30);
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(26, 46, 26, 0.25);
         }
 
-        .light-btn:active {
-            transform: translateY(0);
-        }
-
-        /* ── Bottom links ─────────────────────────────────────── */
-        .signup-link {
+        .signup-link, .forgot-password {
             text-align: center;
             font-size: 13.5px;
-            color: var(--text-secondary, #6b7a6b);
-            margin-bottom: 10px;
+            color: #6b7a6b;
         }
 
-        .signup-link a {
-            color: var(--sidebar-accent, #5db85a);
+        .signup-link a, .forgot-password a {
+            color: #5db85a;
             font-weight: 700;
             text-decoration: none;
         }
 
-        .signup-link a:hover { text-decoration: underline; }
-
-        .forgot-password {
-            text-align: center;
-            font-size: 13px;
-        }
-
-        .forgot-password a {
-            color: var(--text-muted, #9aaa9a);
-            font-weight: 500;
-            text-decoration: none;
-        }
-
-        .forgot-password a:hover {
-            color: var(--sidebar-accent, #5db85a);
-            text-decoration: underline;
-        }
-
-        /* ── Alerts ───────────────────────────────────────────── */
         .login-alert {
             padding: 12px 16px;
             border-radius: 9px;
             font-size: 13.5px;
-            font-weight: 600;
             margin-bottom: 22px;
-            font-family: 'Poppins', sans-serif;
-            transition: opacity 0.5s;
-        }
-
-        .login-alert.success {
-            background: #eaf4ea;
-            color: #1a6e18;
-            border: 1px solid #c8e6c9;
         }
 
         .login-alert.error {
+            animation: shake 0.4s ease-in-out;
             background: #fdecea;
             color: #c62828;
             border: 1px solid #f5c6cb;
         }
 
-        /* ── Responsive ───────────────────────────────────────── */
+        .login-left-photo {
+            position: absolute;
+            inset: 0;
+            background: url("../assets/images/farm.png");
+            background-size: cover;
+            background-position: center;
+            z-index: 0;
+            transition: transform 10s linear;
+        }
+
+        .login-page:hover .login-left-photo {
+            transform: scale(1.1);
+        }
+
         @media (max-width: 820px) {
             .login-left { display: none; }
-            .login-right {
-                flex: 1;
-                background: #f7f8f5;
-                padding: 40px 24px;
-            }
+            .login-right { flex: 1; padding: 40px 24px; }
         }
     </style>
 </head>
@@ -341,14 +316,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     <!-- LEFT: Hero panel -->
     <div class="login-left">
-        <!-- Swap this div for <img src="..." class="login-left-photo"> when your image is ready -->
         <div class="login-left-photo"></div>
         <div class="login-left-bg"></div>
 
         <div class="login-logo-box">
-            <img src="../assets/images/logo.png" alt="SmartCrop"
-                 onerror="this.style.display='none'">
-            <span class="login-logo-name">SmartCrop</span>
+            <span class="login-logo-name"><span style="color:#5db85a;">Smart</span><span style="color:#f59e0b;">crop</span></span>
         </div>
 
         <div class="login-hero-text">

@@ -236,7 +236,7 @@ function format_months($csv, $list) {
 <?php endif; ?>
 
 <!-- Import Card -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
     <div>
         <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Planting Windows</h3>
         <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Crop Name, Start Month (1-12), End Month (1-12), Notes</strong>.</p>
@@ -252,7 +252,7 @@ function format_months($csv, $list) {
 </div>
 
 <!-- Add / Edit Calendar Card -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">
     <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">
         <?= $edit_cal ? '✏️ Edit Planting Window' : 'Add New Window' ?>
     </h3>
@@ -331,7 +331,7 @@ function format_months($csv, $list) {
 </div>
 
 <!-- Calendar Table Card -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
     <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">Configured Windows</h3>
 
     <table style="width: 100%; border-collapse: collapse; text-align: left;">

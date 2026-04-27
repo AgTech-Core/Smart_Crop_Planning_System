@@ -115,6 +115,7 @@ foreach ($crops as $c) {
 ?>
 <?php
 $active_page = 'planting_calendar';
+$page_title = 'Planting Calendar';
 require_once '../includes/header.php';
 ?>
 
@@ -160,7 +161,7 @@ require_once '../includes/header.php';
             </div>
 
             <!-- ── Calendar Table ───────────────────────────── -->
-            <div class="pc-table-wrap">
+            <div class="pc-table-wrap card">
                 <table class="pc-table">
                     <thead>
                         <tr>
@@ -215,11 +216,5 @@ require_once '../includes/header.php';
             </div>
 
 
-
-<script>
-function toggleSidebar() {
-    document.getElementById('sidebarNav').classList.toggle('collapsed');
-}
-</script>
 
 <?php require_once '../includes/footer.php'; ?>

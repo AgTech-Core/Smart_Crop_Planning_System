@@ -158,7 +158,7 @@ $no_profile   = $total - count($with_profile);
 <?php endif; ?>
 
 <!-- Import Card -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
     <div>
         <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Farmers</h3>
         <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Email, Location, Land Area, Soil Type, Water Source, Experience</strong>.</p>
@@ -175,22 +175,22 @@ $no_profile   = $total - count($with_profile);
 
 <!-- Quick Stats -->
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 32px;">
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
+    <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
         <p style="font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Total Farmers</p>
         <h2 style="font-size: 32px; font-weight: 700; color: var(--primary-color);"><?= $total ?></h2>
     </div>
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
+    <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
         <p style="font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Profiles Complete</p>
         <h2 style="font-size: 32px; font-weight: 700; color: var(--accent-color);"><?= count($with_profile) ?></h2>
     </div>
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
+    <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); text-align: center;">
         <p style="font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Pending Profiles</p>
         <h2 style="font-size: 32px; font-weight: 700; color: #c62828;"><?= $no_profile ?></h2>
     </div>
 </div>
 
 <!-- Search & Actions -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; gap: 16px; align-items: center;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; gap: 16px; align-items: center;">
     <form method="GET" action="" style="flex: 1; display: flex; gap: 12px;">
         <input type="text" name="search" placeholder="Search by email or location…"
                value="<?= htmlspecialchars($search) ?>"
@@ -203,7 +203,7 @@ $no_profile   = $total - count($with_profile);
 </div>
 
 <!-- Farmers List -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
     <table style="width: 100%; border-collapse: collapse; text-align: left;">
         <thead>
             <tr style="border-bottom: 2px solid var(--border-color);">

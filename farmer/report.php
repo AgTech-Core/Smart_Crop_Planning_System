@@ -1,6 +1,8 @@
 <?php
 session_start();
+$page_title = 'Official Recommendation Report';
 include '../includes/db_connect.php';
+include '../includes/recommendation_logic.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../loginForm/login.php");
@@ -8,106 +10,445 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $user_id = $_SESSION['user_id'];
-$name = $_SESSION['name'] ?? 'User';
 
-$current_user_location = "";
+// 1. Fetch Farmer & User Info
 $profile = null;
-$stmt = $conn->prepare("SELECT fp.*, st.type_name as soil_type, ws.source_name as water_source FROM farmer_profiles fp LEFT JOIN soil_types st ON fp.soil_type_id = st.id LEFT JOIN water_sources ws ON fp.water_source_id = ws.id WHERE fp.user_id = ?");
+$stmt = $conn->prepare("
+    SELECT u.user_name, u.email, fp.*, st.type_name as soil_name, ws.source_name as water_name 
+    FROM users u
+    LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id
+    LEFT JOIN soil_types st ON fp.soil_type_id = st.id
+    LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
+    WHERE u.user_id = ?
+");
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $profile = $stmt->get_result()->fetch_assoc();
 $stmt->close();
-if ($profile) $current_user_location = $profile['location'] ?? '';
 
-include '../api/get_weather.php';
+$name = $profile['user_name'] ?? $_SESSION['name'] ?? 'User';
+$email = $profile['email'] ?? 'Not available';
 
-// Fetch recommendation history
-$history = [];
-$hist_stmt = $conn->prepare("
-    SELECT ch.*, c.crop_name, ch.match_weather, ch.match_season, ch.created_at
-    FROM crop_history ch
-    JOIN crops c ON ch.crop_id = c.id
-    WHERE ch.farmer_id = ?
-    ORDER BY ch.created_at DESC
-");
-if ($hist_stmt) {
-    $hist_stmt->bind_param("i", $user_id);
-    $hist_stmt->execute();
-    $history = $hist_stmt->get_result();
-    $hist_stmt->close();
+// 2. Get Weather & Recommendation
+$current_user_location = $profile['location'] ?? '';
+include '../api/get_weather.php'; // Defines $data, $weathercode, etc.
+
+$rec_data = null;
+if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_source_id'])) {
+    $rec_data = get_recommendation($profile['soil_type_id'], $profile['water_source_id'], $weathercode ?? 0);
 }
 
-$active_page = 'recommendations';
+// 3. Prepare Alternatives (Top 3)
+$alternatives = [];
+if ($rec_data && !empty($rec_data['alternatives'])) {
+    $count = 0;
+    foreach ($rec_data['alternatives'] as $alt) {
+        if ($alt['name'] === $rec_data['top']) continue;
+        $alternatives[] = $alt;
+        if (++$count >= 3) break;
+    }
+}
+
+// 4. Fetch Calendar for Top Crop
+$planting_months = [];
+if ($rec_data && isset($rec_data['top_id'])) {
+    $cal_stmt = $conn->prepare("
+        SELECT cm.month_at, cm.month_type 
+        FROM calendar_months cm 
+        JOIN calendar c ON cm.calendar_id = c.calendar_id 
+        WHERE c.crop_id = ? 
+        ORDER BY cm.month_at ASC
+    ");
+    $cal_stmt->bind_param("i", $rec_data['top_id']);
+    $cal_stmt->execute();
+    $cal_res = $cal_stmt->get_result();
+    while ($crow = $cal_res->fetch_assoc()) {
+        $planting_months[] = $crow;
+    }
+    $cal_stmt->close();
+}
+
+$month_names = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+$active_page = 'report';
 require_once '../includes/header.php';
 ?>
 
 <style>
+:root {
+    --report-primary: #1b5e20;
+    --report-secondary: #2e7d32;
+    --report-bg: #f4f7f4;
+    --report-border: #e0e6e0;
+}
+
+.report-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    background: white;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+}
+
+.report-header {
+    text-align: center;
+    border-bottom: 3px solid var(--report-primary);
+    padding-bottom: 20px;
+    margin-bottom: 30px;
+}
+
+.report-section {
+    margin-bottom: 40px;
+}
+
+.report-section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--report-primary);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-left: 4px solid var(--report-primary);
+    padding-left: 12px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    background: var(--report-bg);
+    padding: 24px;
+    border-radius: 12px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-label {
+    font-size: 12px;
+    color: #666;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.info-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: #333;
+}
+
+.rec-main {
+    display: flex;
+    gap: 30px;
+    background: #fff;
+    border: 2px solid var(--report-primary);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.rec-img {
+    width: 180px;
+    height: 180px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.alt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.alt-card {
+    text-align: center;
+    padding: 16px;
+    border: 1px solid var(--report-border);
+    border-radius: 12px;
+}
+
+.alt-img {
+    width: 100%;
+    height: 100px;
+    border-radius: 8px;
+    object-fit: cover;
+    margin-bottom: 10px;
+}
+
+.calendar-grid {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.month-box {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--report-border);
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.month-box.best {
+    background: var(--report-primary);
+    color: white;
+    border-color: var(--report-primary);
+}
+
+.month-box.possible {
+    background: #e8f5e9;
+    color: var(--report-primary);
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.history-table th {
+    background: var(--report-primary);
+    color: white;
+    padding: 12px;
+    text-align: left;
+    font-size: 13px;
+}
+
+.history-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--report-border);
+    font-size: 14px;
+}
+
+.failed-tag {
+    color: #c62828;
+    font-weight: 700;
+    font-size: 12px;
+}
+
 @media print {
-    .topbar, .sidebar, .btn-print { display: none !important; }
-    .main-content { margin: 0 !important; }
+    @page {
+        size: A4;
+        margin: 10mm 10mm;
+    }
+    .topbar, .sidebar-nav, .btn-print, .sidebar, .site-footer { display: none !important; }
+    .main-content { margin: 0 !important; padding: 0 !important; width: 100% !important; display: block !important; }
+    .layout-container { display: block !important; }
+    
+    .report-container { 
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important; 
+        margin: 0 !important;
+    }
+    
+    body { background: white !important; font-size: 11pt; }
+
+    .report-header { margin-bottom: 8px !important; padding-bottom: 8px !important; }
+    .report-header h1 { font-size: 18px !important; }
+    .report-header p { font-size: 10px !important; margin-top: 2px !important; }
+
+    .report-section { margin-bottom: 12px !important; }
+    .report-section-title { font-size: 14px !important; margin-bottom: 8px !important; padding-left: 8px !important; }
+
+    .info-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+        padding: 12px !important;
+    }
+
+    .rec-main {
+        gap: 15px !important;
+        padding: 12px !important;
+        border-width: 1px !important;
+        margin-bottom: 15px !important;
+    }
+
+    .rec-img {
+        width: 100px !important;
+        height: 100px !important;
+    }
+
+    .rec-main h2 { font-size: 20px !important; }
+    .rec-main p { font-size: 11px !important; line-height: 1.4 !important; }
+
+    .alt-grid {
+        gap: 10px !important;
+        margin-top: 5px !important;
+    }
+
+    .alt-img {
+        height: 50px !important;
+    }
+
+    .report-header h1 {
+        font-size: 20px !important;
+    }
+    .report-header p {
+        font-size: 11px !important;
+    }
+
+    .month-box {
+        width: 35px !important;
+        height: 35px !important;
+        font-size: 8px !important;
+        padding: 1px !important;
+    }
+    
+    .calendar-grid {
+        gap: 3px !important;
+        flex-wrap: nowrap !important;
+        overflow: hidden !important;
+    }
+
+    .month-box strong {
+        font-size: 8px !important;
+    }
+    .month-box span {
+        font-size: 6px !important;
+    }
+    
+    .report-footer {
+        margin-top: 10px !important;
+        padding-top: 5px !important;
+        font-size: 10px !important;
+    }
+}
+
+.report-footer {
+    text-align: center;
+    margin-top: 50px;
+    padding-top: 20px;
+    border-top: 1px solid var(--report-border);
+    color: #666;
+    font-style: italic;
+    font-size: 14px;
 }
 </style>
 
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
-    <h1 style="font-size:24px; font-weight:700; color:var(--primary-color);">📋 Recommendation Report</h1>
-    <button class="btn-print" onclick="window.print()" style="background:#2e7d32; color:white; border:none; padding:10px 20px; border-radius:8px; cursor:pointer; font-weight:600; font-size:14px;">
-        🖨️ Print / Save as PDF
+<div style="margin-bottom: 20px; display: flex; justify-content: flex-end;" class="btn-print">
+    <button onclick="window.print()" style="background:var(--report-primary); color:white; border:none; padding:12px 24px; border-radius:8px; cursor:pointer; font-weight:700; display:flex; align-items:center; gap:8px;">
+        🖨️ Print or Save as PDF
     </button>
 </div>
 
-<!-- Farmer Info -->
-<div class="card shadow-md bg-white" style="border-radius:16px; padding:24px; border:1px solid var(--border-color); margin-bottom:24px;">
-    <h3 style="font-size:16px; font-weight:700; margin-bottom:16px; color:var(--primary-color);">👤 Farmer Information</h3>
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px;">
-        <p>📛 <strong>Name:</strong> <?= htmlspecialchars($name) ?></p>
-        <p>📍 <strong>Location:</strong> <?= htmlspecialchars($profile['location'] ?? 'Not set') ?></p>
-        <p>🌱 <strong>Soil:</strong> <?= ucfirst($profile['soil_type'] ?? 'Not set') ?></p>
-        <p>💧 <strong>Water:</strong> <?= ucfirst($profile['water_source'] ?? 'Not set') ?></p>
-        <p>📐 <strong>Land:</strong> <?= htmlspecialchars($profile['land_area_hectares'] ?? '—') ?> ha</p>
-        <p>🚜 <strong>Experience:</strong> <?= htmlspecialchars($profile['farming_experience_years'] ?? '0') ?> years</p>
+<div class="report-container">
+    
+    <div class="report-header">
+        <h1 style="margin:0; font-size: 28px; color: var(--report-primary);">SMART CROP PLANNING SYSTEM</h1>
+        <p style="margin:5px 0 0 0; color: #666; font-weight: 600;">OFFICIAL RECOMMENDATION REPORT</p>
+        <p style="margin:5px 0 0 0; font-size: 13px;">Date Generated: <?= date('F d, Y h:i A') ?></p>
     </div>
+
+    <!-- Farmer Information -->
+    <div class="report-section">
+        <div class="report-section-title">👤 Farmer & Farm Profile</div>
+        <div class="info-grid">
+            <div class="info-item">
+                <span class="info-label">Farmer Name</span>
+                <span class="info-value"><?= htmlspecialchars($name) ?></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Email Address</span>
+                <span class="info-value"><?= htmlspecialchars($email) ?></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Farm Location</span>
+                <span class="info-value"><?= htmlspecialchars($profile['location'] ?? 'Not set') ?></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Land Area</span>
+                <span class="info-value"><?= htmlspecialchars($profile['land_area_hectares'] ?? '0') ?> Hectares</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Soil Composition</span>
+                <span class="info-value"><?= htmlspecialchars($profile['soil_name'] ?? 'Not set') ?></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Water Source</span>
+                <span class="info-value"><?= htmlspecialchars($profile['water_name'] ?? 'Not set') ?></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Recommendation -->
+    <div class="report-section">
+        <div class="report-section-title">🌟 Top Recommended Crop</div>
+        <?php if ($rec_data && $rec_data['top'] !== 'none'): ?>
+            <div class="rec-main">
+                <img src="<?= crop_img_path($rec_data['top'], $rec_data['top_image'] ?? null) ?>" class="rec-img" alt="Top Crop">
+                <div style="flex:1;">
+                    <h2 style="margin:0; color:var(--report-primary); font-size: 32px;"><?= htmlspecialchars($rec_data['top']) ?></h2>
+                    <p style="margin:10px 0; font-size:14px; line-height:1.6; color:#444;">
+                        <strong>Reason for Recommendation:</strong><br>
+                        <?= htmlspecialchars($rec_data['top_desc'] ?? '') ?> 
+                        <?= htmlspecialchars($rec_data['top_notes'] ?? '') ?>
+                    </p>
+                    <div style="margin-top:15px; display:flex; gap:20px;">
+                        <div>
+                            <span class="info-label">Season</span><br>
+                            <span class="info-value"><?= ucfirst($rec_data['season'] ?? 'Unknown') ?></span>
+                        </div>
+                        <div>
+                            <span class="info-label">Current Weather</span><br>
+                            <span class="info-value"><?= htmlspecialchars($rec_data['weather'] ?? 'Unknown') ?></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alternatives -->
+            <div style="margin-top: 30px;">
+                <p style="font-weight: 700; color: #555; margin-bottom: 15px;">🌱 Top 3 Viable Alternatives</p>
+                <div class="alt-grid">
+                    <?php foreach ($alternatives as $alt): ?>
+                        <div class="alt-card">
+                            <img src="<?= crop_img_path($alt['name'], $alt['image'] ?? null) ?>" class="alt-img" alt="Alt Crop">
+                            <div style="font-weight: 700; color: var(--report-primary);"><?= htmlspecialchars($alt['name']) ?></div>
+                            <div style="font-size: 11px; color: #888;">Suitable Alternative</div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- Calendar -->
+            <div style="margin-top: 30px;">
+                <p style="font-weight: 700; color: #555; margin-bottom: 15px;">📅 Optimal Planting Calendar for <?= htmlspecialchars($rec_data['top']) ?></p>
+                <div class="calendar-grid">
+                    <?php for($m=1; $m<=12; $m++): 
+                        $status = '';
+                        foreach($planting_months as $pm) {
+                            if ($pm['month_at'] == $m) { $status = $pm['month_type']; break; }
+                        }
+                    ?>
+                        <div class="month-box <?= $status ?>">
+                            <strong><?= $month_names[$m] ?></strong>
+                            <span style="font-size: 9px;"><?= ucfirst($status ?: '—') ?></span>
+                        </div>
+                    <?php endfor; ?>
+                </div>
+            </div>
+
+        <?php else: ?>
+            <div style="padding: 40px; background: #fffde7; border-radius: 12px; border: 1px dashed #fbc02d; text-align: center;">
+                <p style="margin: 0; font-weight: 700; color: #f57f17;">No recommendation available for current conditions.</p>
+                <p style="margin: 10px 0 0 0; font-size: 14px; color: #7f8c8d;"><?= htmlspecialchars($rec_data['reason'] ?? 'Please update your farm profile.') ?></p>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="report-footer">
+        <p>This document is generated by the Smart Crop Planning System.</p>
+        <p><strong>NOTE: This is for decision making only.</strong></p>
+    </div>
+
 </div>
 
-<!-- Current Weather -->
-<div class="card shadow-md bg-white" style="border-radius:16px; padding:24px; border:1px solid var(--border-color); margin-bottom:24px;">
-    <h3 style="font-size:16px; font-weight:700; margin-bottom:16px; color:var(--primary-color);">🌤️ Current Conditions</h3>
-    <?php if ($data): ?>
-        <p>🌡️ Temperature: <?= $data['current']['temperature_2m'] ?>°C</p>
-        <p><?= getWeatherCondition($data['current']['weathercode']) ?></p>
-        <p>🌧️ Rainfall: <?= $data['current']['rain'] ?> mm</p>
-        <p>⚠️ Alert: <?= $alert_icon . " " . $alert_message ?></p>
-    <?php else: ?>
-        <p>🌐 Weather data unavailable. Please check your internet connection.</p>
-    <?php endif; ?>
-</div>
-
-<!-- Recommendation History -->
-<div class="card shadow-md bg-white" style="border-radius:16px; padding:24px; border:1px solid var(--border-color);">
-    <h3 style="font-size:16px; font-weight:700; margin-bottom:16px; color:var(--primary-color);">📅 Recommendation History</h3>
-    <table style="width:100%; border-collapse:collapse;">
-        <thead>
-            <tr style="background:#2e7d32; color:white;">
-                <th style="padding:10px; text-align:left;">Crop</th>
-                <th style="padding:10px; text-align:left;">Weather</th>
-                <th style="padding:10px; text-align:left;">Season</th>
-                <th style="padding:10px; text-align:left;">Date</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if ($history && $history->num_rows > 0): ?>
-                <?php while ($row = $history->fetch_assoc()): ?>
-                    <tr style="border-bottom:1px solid #eee;">
-                        <td style="padding:10px;"><?= htmlspecialchars($row['crop_name']) ?></td>
-                        <td style="padding:10px;"><?= htmlspecialchars($row['match_weather']) ?></td>
-                        <td style="padding:10px;"><?= htmlspecialchars($row['match_season']) ?></td>
-                        <td style="padding:10px;"><?= htmlspecialchars($row['created_at']) ?></td>
-                    </tr>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <tr><td colspan="4" style="padding:10px; text-align:center; color:#999;">No recommendation history yet.</td></tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
-</div>
-
-<?php require_once '../includes/footer.php'; ?>
+<?php require_once '../includes/footer.php'; ?>

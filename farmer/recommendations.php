@@ -1,7 +1,9 @@
 <?php
 // farmer/recommendations.php
 session_start();
+$page_title = 'Recommendations';
 include "../includes/db_connect.php";
+require_once '../includes/header.php';
  
 // Farmer Auth Guard — only farmer session (user_id) allowed here
 if (!isset($_SESSION['user_id'])) {
@@ -19,26 +21,10 @@ if (!empty($rec['top_desc'])) $top_reason_text = $rec['top_desc'];
 if (!empty($rec['top_notes'])) $top_reason_text .= " " . $rec['top_notes'];
 $top_reason_text = trim($top_reason_text);
  
-// ── Helper: crop name → image path ───────────────────────────────────────────
-function crop_img_path(string $crop_name): string {
-    $map = [
-        'rice (irrigated)'  => 'rice_irrigated.jpg',
-        'rice'              => 'rice_irrigated.jpg',
-        'corn (yellow)'     => 'corn_yellow.jpg',
-        'corn'              => 'corn_yellow.jpg',
-        'eggplant'          => 'eggplant.jpg',
-        'tomato'            => 'tomato.jpg',
-        'mung bean'         => 'mung_bean.jpg',
-        'sweet potato'      => 'sweet_potato.jpg',
-    ];
-    $key = strtolower(trim($crop_name));
-    $file = $map[$key] ?? (str_replace([' ', '(', ')'], ['_', '', ''], $key) . '.jpg');
-    return '../assets/img/crops/' . $file;
-}
+$active_page = 'recommendations';
 ?>
 <?php
-$active_page = 'recommendations';
-require_once '../includes/header.php';
+// Note: header.php now provides the crop_img_path() function
 ?>
  
         <!-- PAGE CONTENT -->
@@ -108,7 +94,7 @@ require_once '../includes/header.php';
                     </div>
  
                     <!-- Recommendation History -->
-                    <div class="dashboard-card">
+                    <div class="dashboard-card card">
                         <div class="card-header">📜 Recommendation History</div>
                         <div class="card-body">
                             <?php
@@ -165,7 +151,7 @@ require_once '../includes/header.php';
  
                 <!-- RIGHT: Diagnostic + Alternatives -->
                 <div>
-                    <div class="dashboard-card">
+                    <div class="dashboard-card card">
                         <div class="card-header">📊 Diagnostic Profile</div>
                         <div class="card-body">
                             <div class="diagnostic-row">
@@ -193,7 +179,7 @@ require_once '../includes/header.php';
                         </div>
                     </div>
  
-                    <div class="dashboard-card">
+                    <div class="dashboard-card card">
                         <div class="card-header">🌱 Viable Alternatives</div>
                         <div class="card-body">
                             <?php
@@ -235,7 +221,7 @@ require_once '../includes/header.php';
                     'season' => $rec['season'] ?? 'Current Season',
                     'reason' => $top_reason_text,
                     'level'  => 'top',
-                    'img'    => crop_img_path($top)
+                    'img'    => crop_img_path($top, $rec['top_image'] ?? null)
                 ];
             }
  
@@ -254,7 +240,7 @@ require_once '../includes/header.php';
                         'season' => $rec['season'] ?? 'Seasonal',
                         'reason' => trim($alt_reason),
                         'level'  => $a < 2 ? 'good' : 'alt',
-                        'img'    => crop_img_path($alt['name'])
+                        'img'    => crop_img_path($alt['name'], $alt['image'] ?? null)
                     ];
                     $a++;
                 }
@@ -280,7 +266,7 @@ require_once '../includes/header.php';
                 <p class="crop-grid-label">All Suitable Crops</p>
                 <div class="crop-grid">
                     <?php foreach ($display_crops as $crop): ?>
-                        <div class="crop-card level-<?= $crop['level'] ?>">
+                        <div class="crop-card card level-<?= $crop['level'] ?>">
  
                             <?php if (!empty($crop['img'])): ?>
                                 <img class="crop-img"
@@ -311,11 +297,5 @@ require_once '../includes/header.php';
             <?php endif; /* end not danger */ ?>
  
  
- 
-<script>
-function toggleSidebar() {
-    document.getElementById('sidebarNav').classList.toggle('collapsed');
-}
-</script>
  
 <?php require_once '../includes/footer.php'; ?>

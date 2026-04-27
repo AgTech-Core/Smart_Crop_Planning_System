@@ -56,7 +56,7 @@ $latest_price = $price_result ? mysqli_fetch_assoc($price_result) : null;
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px;">
 
     <!-- Farmers List Card -->
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+    <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
             <h3 style="font-size: 18px; color: var(--primary-color);">Recent Farmers</h3>
             <a href="manage_farmers.php" style="color: var(--accent-color); font-size: 13px; font-weight: 600; text-decoration: none;">View All</a>
@@ -81,10 +81,17 @@ $latest_price = $price_result ? mysqli_fetch_assoc($price_result) : null;
     <div style="display: flex; flex-direction: column; gap: 28px;">
         
         <!-- Crops Preview -->
-        <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+        <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
             <h3 style="font-size: 18px; color: var(--primary-color); margin-bottom: 16px;">Latest Crop</h3>
             <?php if ($latest_crop): ?>
-                <div style="display: flex; gap: 20px;">
+                <div style="display: flex; gap: 20px; align-items: center;">
+                    <div style="width: 80px; height: 80px; background: #f8fcf8; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <img src="<?= crop_img_path($latest_crop['crop_name'], $latest_crop['image'] ?? null) ?>" 
+                             alt="<?= htmlspecialchars($latest_crop['crop_name']) ?>" 
+                             style="width: 100%; height: 100%; object-fit: cover;"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display: none; font-size: 32px;">🌱</span>
+                    </div>
                     <div style="flex: 1;">
                         <h4 style="font-size: 16px; margin-bottom: 4px;"><?= htmlspecialchars($latest_crop['crop_name']) ?></h4>
                         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Best Season: <span class="text-accent"><?= ucfirst($latest_crop['season']) ?></span></p>
@@ -97,7 +104,7 @@ $latest_price = $price_result ? mysqli_fetch_assoc($price_result) : null;
         </div>
 
         <!-- Prices Preview -->
-        <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+        <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
             <h3 style="font-size: 18px; color: var(--primary-color); margin-bottom: 16px;">Latest Market Price</h3>
             <?php if ($latest_price): ?>
                 <div>

@@ -103,8 +103,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if ($name && $season) {
         mysqli_begin_transaction($conn);
         try {
-            $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max) VALUES (?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, 'sssdd', $name, $season, $description, $temp_min, $temp_max);
+            $image_name = null;
+            if (isset($_FILES['crop_image']) && $_FILES['crop_image']['error'] === UPLOAD_ERR_OK) {
+                $ext = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
+                $image_name = time() . '_' . str_replace(' ', '_', strtolower($name)) . '.' . $ext;
+                move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
+            }
+
+            $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, image) VALUES (?, ?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, 'sssdds', $name, $season, $description, $temp_min, $temp_max, $image_name);
             mysqli_stmt_execute($stmt);
             $new_crop_id = mysqli_insert_id($conn);
             mysqli_stmt_close($stmt);
@@ -150,8 +157,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if ($edit_id && $name && $season) {
         mysqli_begin_transaction($conn);
         try {
-            $stmt = mysqli_prepare($conn, "UPDATE crops SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=? WHERE crop_id=?");
-            mysqli_stmt_bind_param($stmt, 'sssddi', $name, $season, $description, $temp_min, $temp_max, $edit_id);
+            $image_name = $_POST['existing_image'] ?? null;
+            if (isset($_FILES['crop_image']) && $_FILES['crop_image']['error'] === UPLOAD_ERR_OK) {
+                $ext = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
+                $image_name = time() . '_' . str_replace(' ', '_', strtolower($name)) . '.' . $ext;
+                move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
+            }
+
+            $stmt = mysqli_prepare($conn, "UPDATE crops SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=?, image=? WHERE crop_id=?");
+            mysqli_stmt_bind_param($stmt, 'sssddsi', $name, $season, $description, $temp_min, $temp_max, $image_name, $edit_id);
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
 
@@ -258,7 +272,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
 <?php endif; ?>
 
 <!-- Import Card -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
     <div>
         <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Crops</h3>
         <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Season (wet/dry/both), Min Temp, Max Temp, Description</strong>.</p>
@@ -274,7 +288,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
 </div>
 
 <!-- Add / Edit Crop Card -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px;">
     <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">
         <?= $edit_crop ? '✏️ Edit Crop' : 'Register New Crop' ?>
     </h3>
@@ -286,10 +300,11 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="">
+    <form method="POST" action="" enctype="multipart/form-data">
         <input type="hidden" name="action" value="<?= $edit_crop ? 'edit' : 'add' ?>">
         <?php if ($edit_crop): ?>
             <input type="hidden" name="crop_id" value="<?= $edit_crop['crop_id'] ?>">
+            <input type="hidden" name="existing_image" value="<?= htmlspecialchars($edit_crop['image'] ?? '') ?>">
         <?php endif; ?>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
@@ -323,6 +338,14 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                 <input type="number" name="ideal_temp_max" step="0.1" placeholder="e.g. 34"
                        value="<?= htmlspecialchars($edit_crop['ideal_temp_max'] ?? '') ?>"
                        style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none;">
+            </div>
+            <div class="form-group">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Crop Image</label>
+                <input type="file" name="crop_image" accept="image/*"
+                       style="width: 100%; height: 48px; padding: 10px; border: 1.5px dashed var(--border-color); border-radius: 10px; font-size: 14px; outline: none; background: #fafafa;">
+                <?php if ($edit_crop && !empty($edit_crop['image'])): ?>
+                    <small style="display: block; margin-top: 4px; color: var(--accent-color);">Current: <?= htmlspecialchars($edit_crop['image']) ?></small>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -373,7 +396,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
 </div>
 
 <!-- Crops List Card -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
+<div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); overflow-x: auto;">
     <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 24px; font-weight: 700;">Crop Inventory</h3>
 
     <table style="width: 100%; border-collapse: collapse; text-align: left;">
@@ -389,7 +412,18 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
         <tbody>
             <?php foreach ($crops as $c): ?>
             <tr style="border-bottom: 1px solid var(--border-color);">
-                <td style="padding: 20px 8px; font-weight: 600; color: var(--primary-color);"><?= htmlspecialchars($c['crop_name']) ?></td>
+                <td style="padding: 20px 8px;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="width: 48px; height: 48px; background: #f0f0f0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <img src="<?= crop_img_path($c['crop_name'], $c['image']) ?>" 
+                                 alt="<?= htmlspecialchars($c['crop_name']) ?>" 
+                                 style="width: 100%; height: 100%; object-fit: cover;"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <span style="display: none; font-size: 20px;">🌱</span>
+                        </div>
+                        <span style="font-weight: 600; color: var(--primary-color);"><?= htmlspecialchars($c['crop_name']) ?></span>
+                    </div>
+                </td>
                 <td style="padding: 20px 8px;">
                     <?php
                         $tag_bg    = $c['season'] === 'wet' ? '#e1f5fe' : ($c['season'] === 'dry' ? '#fff9c4' : '#e8f5e9');

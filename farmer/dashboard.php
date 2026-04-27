@@ -149,10 +149,19 @@ require_once '../includes/header.php';
         <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color);">
             <h3 style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-bottom: 20px;">🌱 Smart Recommendation</h3>
             <?php if ($rec_data): ?>
-                <div style="background: rgba(93, 184, 90, 0.05); padding: 24px; border-radius: 12px; border: 1px dashed var(--accent-color);">
-                    <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 8px;">Based on your current soil and weather, we highly recommend:</p>
-                    <h2 style="color: var(--accent-color); font-size: 32px; font-weight: 800;"><?= $rec_data['top'] ?></h2>
-                    <a href="recommendations.php" style="display: inline-block; margin-top: 16px; color: var(--accent-color); font-weight: 600; text-decoration: none;">View Detailed Analysis →</a>
+                <div style="background: rgba(93, 184, 90, 0.05); padding: 24px; border-radius: 12px; border: 1px dashed var(--accent-color); display: flex; align-items: center; gap: 24px;">
+                    <div style="flex-shrink: 0; width: 100px; height: 100px; background: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border-color);">
+                        <img src="<?= crop_img_path($rec_data['top'], $rec_data['top_image'] ?? null) ?>" 
+                             alt="<?= htmlspecialchars($rec_data['top']) ?>" 
+                             style="width: 100%; height: 100%; object-fit: cover;"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display: none; font-size: 40px;">🌱</span>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 8px;">Based on your current soil and weather, we highly recommend:</p>
+                        <h2 style="color: var(--accent-color); font-size: 32px; font-weight: 800; margin: 0;"><?= $rec_data['top'] ?></h2>
+                        <a href="recommendations.php" style="display: inline-block; margin-top: 12px; color: var(--accent-color); font-weight: 600; text-decoration: none;">View Detailed Analysis →</a>
+                    </div>
                 </div>
             <?php else: ?>
                 <div style="text-align: center; padding: 32px;">
@@ -210,6 +219,10 @@ require_once '../includes/header.php';
             <a href="planting_calendar.php" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; transition: transform 0.2s;">
                 <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px;">📅 Planting Calendar</h4>
                 <p style="color: var(--text-muted); font-size: 13px;">Plan your next cycle.</p>
+            </a>
+            <a href="report.php" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; transition: transform 0.2s;">
+                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px;">📋 Detailed Report</h4>
+                <p style="color: var(--text-muted); font-size: 13px;">View and print your analysis.</p>
             </a>
         </div>
 

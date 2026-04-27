@@ -195,7 +195,7 @@ body {
   min-height: 520px;
   max-height: 800px;
   margin-top: 64px;
-  background-image: url('../images/indexBackground.jpg');
+  background-image: url('../images/indexbg.png');
   /* ← IMAGE PATH */
   background-size: cover;
   background-position: center 45%;

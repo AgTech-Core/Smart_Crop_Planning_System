@@ -96,7 +96,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         .login-left-photo {
             position: absolute;
             inset: 0;
-            background: #2a4a2a; /* fallback colour until image is added */
+            background: url("../assets/images/farm.png");
             background-size: cover;
             background-position: center;
             z-index: 0;

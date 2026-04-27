@@ -2,34 +2,51 @@
 // farmer/recommendations.php
 session_start();
 include "../includes/db_connect.php";
-
+ 
 // Farmer Auth Guard — only farmer session (user_id) allowed here
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../loginForm/login.php");
     exit();
 }
-
+ 
 $user_id = $_SESSION['user_id'];
 $name = $_SESSION['name'] ?? 'Farmer';
 include "../api/crop_recommend.php"; // Sets $rec, $soil, $water, $top, etc.
-
+ 
 // Prepare Top Reason early so we can use it in the hero
 $top_reason_text = "Top recommendation based on your profile.";
 if (!empty($rec['top_desc'])) $top_reason_text = $rec['top_desc'];
 if (!empty($rec['top_notes'])) $top_reason_text .= " " . $rec['top_notes'];
 $top_reason_text = trim($top_reason_text);
+ 
+// ── Helper: crop name → image path ───────────────────────────────────────────
+function crop_img_path(string $crop_name): string {
+    $map = [
+        'rice (irrigated)'  => 'rice_irrigated.jpg',
+        'rice'              => 'rice_irrigated.jpg',
+        'corn (yellow)'     => 'corn_yellow.jpg',
+        'corn'              => 'corn_yellow.jpg',
+        'eggplant'          => 'eggplant.jpg',
+        'tomato'            => 'tomato.jpg',
+        'mung bean'         => 'mung_bean.jpg',
+        'sweet potato'      => 'sweet_potato.jpg',
+    ];
+    $key = strtolower(trim($crop_name));
+    $file = $map[$key] ?? (str_replace([' ', '(', ')'], ['_', '', ''], $key) . '.jpg');
+    return '../assets/img/crops/' . $file;
+}
 ?>
 <?php
 $active_page = 'recommendations';
 require_once '../includes/header.php';
 ?>
-
+ 
         <!-- PAGE CONTENT -->
-
-
+ 
+ 
             <h1 class="page-title">Crop Recommendations</h1>
             <p class="page-subtitle">Personalized agricultural insights for your farm</p>
-
+ 
             <?php if (isset($rec['alert_level']) && $rec['alert_level'] === 'danger'): ?>
             <!-- ── DANGER: No recommendation ──────────────────── -->
             <div class="alert-danger">
@@ -38,9 +55,9 @@ require_once '../includes/header.php';
                 <p class="alert-danger-text"><?= htmlspecialchars($rec['reason'] ?? 'Please complete your profile first') ?></p>
                 <small class="alert-danger-small">Current Weather: <?= htmlspecialchars($rec['weather'] ?? 'Unknown') ?></small>
             </div>
-
+ 
             <?php else: ?>
-
+ 
             <?php if (isset($rec['alert_level']) && $rec['alert_level'] === 'warning'): ?>
             <!-- ── WARNING: Rain alert ────────────────────────── -->
             <div class="alert-warning">
@@ -51,10 +68,10 @@ require_once '../includes/header.php';
                 </div>
             </div>
             <?php endif; ?>
-
+ 
             <!-- ── TOP SECTION: Hero + Side Cards ────────────── -->
             <div class="recs-grid">
-
+ 
                 <!-- LEFT: Hero + History -->
                 <div>
                     <div class="hero-card">
@@ -89,7 +106,7 @@ require_once '../includes/header.php';
                             </div>
                         </div>
                     </div>
-
+ 
                     <!-- Recommendation History -->
                     <div class="dashboard-card">
                         <div class="card-header">📜 Recommendation History</div>
@@ -145,7 +162,7 @@ require_once '../includes/header.php';
                         </div>
                     </div>
                 </div>
-
+ 
                 <!-- RIGHT: Diagnostic + Alternatives -->
                 <div>
                     <div class="dashboard-card">
@@ -175,7 +192,7 @@ require_once '../includes/header.php';
                             <?php endif; ?>
                         </div>
                     </div>
-
+ 
                     <div class="dashboard-card">
                         <div class="card-header">🌱 Viable Alternatives</div>
                         <div class="card-body">
@@ -203,14 +220,14 @@ require_once '../includes/header.php';
                         </div>
                     </div>
                 </div>
-
+ 
             </div><!-- /.recs-grid -->
-
+ 
             <!-- ── CROP CARDS GRID ────────────────────────────── -->
             <?php
             /* Build display_crops with level tags */
             $display_crops = [];
-
+ 
             // Top pick — level: top
             if (!empty($top) && $top !== 'none' && $top !== 'Not Available') {
                 $display_crops[] = [
@@ -218,10 +235,10 @@ require_once '../includes/header.php';
                     'season' => $rec['season'] ?? 'Current Season',
                     'reason' => $top_reason_text,
                     'level'  => 'top',
-                    'img'    => '' // link here later e.g. "../assets/img/crops/rice.jpg"
+                    'img'    => crop_img_path($top)
                 ];
             }
-
+ 
             // Alternatives — level: good (first 2), level: alt (rest)
             if (!empty($rec['alternatives'])) {
                 $a = 0;
@@ -237,42 +254,44 @@ require_once '../includes/header.php';
                         'season' => $rec['season'] ?? 'Seasonal',
                         'reason' => trim($alt_reason),
                         'level'  => $a < 2 ? 'good' : 'alt',
-                        'img'    => ''
+                        'img'    => crop_img_path($alt['name'])
                     ];
                     $a++;
                 }
             }
-
+ 
             // Fallback if nothing from DB
             if (empty($display_crops)) {
                 $display_crops = [
-                    ["name" => "Rice (Irrigated)", "season" => "Wet Season (Jun–Nov)",  "reason" => "High demand, suitable for clay/loamy soil, good irrigation access.",            "level" => "top",  "img" => ""],
-                    ["name" => "Corn (Yellow)",    "season" => "Dry Season (Dec–May)",  "reason" => "Low water requirement, strong market demand, good profit margin.",             "level" => "good", "img" => ""],
-                    ["name" => "Eggplant",         "season" => "Year-round",            "reason" => "Short growing cycle, consistent market price, low input cost.",               "level" => "good", "img" => ""],
-                    ["name" => "Tomato",           "season" => "Dry Season (Oct–Mar)",  "reason" => "High value crop, performs well in loamy soil with moderate water.",           "level" => "alt",  "img" => ""],
-                    ["name" => "Mung Bean",        "season" => "Dry Season (Feb–Apr)",  "reason" => "Nitrogen-fixing, improves soil health, minimal fertilizer needed.",           "level" => "alt",  "img" => ""],
-                    ["name" => "Sweet Potato",     "season" => "Wet Season (Jul–Oct)",  "reason" => "Drought-tolerant alternative, low maintenance, steady demand.",               "level" => "alt",  "img" => ""],
+                    ["name" => "Rice (Irrigated)", "season" => "Wet Season (Jun–Nov)",  "reason" => "High demand, suitable for clay/loamy soil, good irrigation access.",            "level" => "top",  "img" => "../assets/images/rice.png"],
+                    ["name" => "Corn (Yellow)",    "season" => "Dry Season (Dec–May)",  "reason" => "Low water requirement, strong market demand, good profit margin.",             "level" => "good", "img" => "../assets/images/corn_yellow.png"],
+                    ["name" => "Eggplant",         "season" => "Year-round",            "reason" => "Short growing cycle, consistent market price, low input cost.",               "level" => "good", "img" => "../assets/images/eggplant.png"],
+                    ["name" => "Tomato",           "season" => "Dry Season (Oct–Mar)",  "reason" => "High value crop, performs well in loamy soil with moderate water.",           "level" => "alt",  "img" => "../assets/images/tomato.png"],
+                    ["name" => "Mung Bean",        "season" => "Dry Season (Feb–Apr)",  "reason" => "Nitrogen-fixing, improves soil health, minimal fertilizer needed.",           "level" => "alt",  "img" => "../assets/images/mung_bean.png"],
+                    ["name" => "Sweet Potato",     "season" => "Wet Season (Jul–Oct)",  "reason" => "Drought-tolerant alternative, low maintenance, steady demand.",               "level" => "alt",  "img" => "../assets/images/sweet_potato.png"],
                 ];
             }
-
+ 
             /* Level labels */
             $level_labels = ['top' => 'Top Pick', 'good' => 'Recommended', 'alt' => 'Alternative'];
             ?>
-
+ 
             <div class="crop-grid-section">
                 <p class="crop-grid-label">All Suitable Crops</p>
                 <div class="crop-grid">
                     <?php foreach ($display_crops as $crop): ?>
                         <div class="crop-card level-<?= $crop['level'] ?>">
-
+ 
                             <?php if (!empty($crop['img'])): ?>
                                 <img class="crop-img"
                                      src="<?= htmlspecialchars($crop['img']) ?>"
-                                     alt="<?= htmlspecialchars($crop['name']) ?>">
+                                     alt="<?= htmlspecialchars($crop['name']) ?>"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="crop-img-placeholder" style="display:none;">🌾</div>
                             <?php else: ?>
                                 <div class="crop-img-placeholder">🌾</div>
                             <?php endif; ?>
-
+ 
                             <div class="crop-body">
                                 <span class="crop-level-pill <?= $crop['level'] ?>">
                                     <?= $level_labels[$crop['level']] ?>
@@ -288,15 +307,15 @@ require_once '../includes/header.php';
                     <?php endforeach; ?>
                 </div>
             </div>
-
+ 
             <?php endif; /* end not danger */ ?>
-
-
-
+ 
+ 
+ 
 <script>
 function toggleSidebar() {
     document.getElementById('sidebarNav').classList.toggle('collapsed');
 }
 </script>
-
+ 
 <?php require_once '../includes/footer.php'; ?>

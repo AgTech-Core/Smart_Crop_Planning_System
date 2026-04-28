@@ -99,7 +99,7 @@ $active_page = 'recommendations';
                         <div class="card-body">
                             <?php
                             $hist_query = "
-                                SELECT h.*, c.crop_name, st.type_name as soil_name, ws.source_name as water_name
+                                SELECT h.*, c.crop_name, c.image as crop_image, st.type_name as soil_name, ws.source_name as water_name
                                 FROM crop_history h
                                 JOIN crops c ON h.crop_id = c.crop_id
                                 LEFT JOIN soil_types st ON h.match_soil_id = st.id
@@ -129,8 +129,19 @@ $active_page = 'recommendations';
                                             <?php while ($row = $hist_res->fetch_assoc()): ?>
                                                 <tr>
                                                     <td>
-                                                        <div class="history-crop-name"><?= htmlspecialchars($row['crop_name'] ?? 'Unknown') ?></div>
-                                                        <div class="history-date"><?= date('M d, Y', strtotime($row['date_generated'] ?? 'now')) ?></div>
+                                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                                            <div style="width: 32px; height: 32px; background: rgba(93, 184, 90, 0.1); border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(93, 184, 90, 0.2);">
+                                                                <img src="<?= crop_img_path($row['crop_name'], $row['crop_image'] ?? null) ?>" 
+                                                                     alt="<?= htmlspecialchars($row['crop_name']) ?>" 
+                                                                     style="width: 100%; height: 100%; object-fit: cover;"
+                                                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                                                <span style="display: none; font-size: 14px;">🌱</span>
+                                                            </div>
+                                                            <div>
+                                                                <div class="history-crop-name"><?= htmlspecialchars($row['crop_name'] ?? 'Unknown') ?></div>
+                                                                <div class="history-date"><?= date('M d, Y', strtotime($row['date_generated'] ?? 'now')) ?></div>
+                                                            </div>
+                                                        </div>
                                                     </td>
                                                     <td><?= ucfirst($row['soil_name']    ?? '—') ?></td>
                                                     <td><?= ucfirst($row['water_name']   ?? '—') ?></td>
@@ -248,14 +259,8 @@ $active_page = 'recommendations';
  
             // Fallback if nothing from DB
             if (empty($display_crops)) {
-                $display_crops = [
-                    ["name" => "Rice (Irrigated)", "season" => "Wet Season (Jun–Nov)",  "reason" => "High demand, suitable for clay/loamy soil, good irrigation access.",            "level" => "top",  "img" => "../assets/images/rice.png"],
-                    ["name" => "Corn (Yellow)",    "season" => "Dry Season (Dec–May)",  "reason" => "Low water requirement, strong market demand, good profit margin.",             "level" => "good", "img" => "../assets/images/corn_yellow.png"],
-                    ["name" => "Eggplant",         "season" => "Year-round",            "reason" => "Short growing cycle, consistent market price, low input cost.",               "level" => "good", "img" => "../assets/images/eggplant.png"],
-                    ["name" => "Tomato",           "season" => "Dry Season (Oct–Mar)",  "reason" => "High value crop, performs well in loamy soil with moderate water.",           "level" => "alt",  "img" => "../assets/images/tomato.png"],
-                    ["name" => "Mung Bean",        "season" => "Dry Season (Feb–Apr)",  "reason" => "Nitrogen-fixing, improves soil health, minimal fertilizer needed.",           "level" => "alt",  "img" => "../assets/images/mung_bean.png"],
-                    ["name" => "Sweet Potato",     "season" => "Wet Season (Jul–Oct)",  "reason" => "Drought-tolerant alternative, low maintenance, steady demand.",               "level" => "alt",  "img" => "../assets/images/sweet_potato.png"],
-                ];
+                // Showing nothing or a simple empty state is cleaner for a real system
+                $display_crops = [];
             }
  
             /* Level labels */
@@ -265,32 +270,38 @@ $active_page = 'recommendations';
             <div class="crop-grid-section">
                 <p class="crop-grid-label">All Suitable Crops</p>
                 <div class="crop-grid">
-                    <?php foreach ($display_crops as $crop): ?>
-                        <div class="crop-card card level-<?= $crop['level'] ?>">
- 
-                            <?php if (!empty($crop['img'])): ?>
-                                <img class="crop-img"
-                                     src="<?= htmlspecialchars($crop['img']) ?>"
-                                     alt="<?= htmlspecialchars($crop['name']) ?>"
-                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                <div class="crop-img-placeholder" style="display:none;">🌾</div>
-                            <?php else: ?>
-                                <div class="crop-img-placeholder">🌾</div>
-                            <?php endif; ?>
- 
-                            <div class="crop-body">
-                                <span class="crop-level-pill <?= $crop['level'] ?>">
-                                    <?= $level_labels[$crop['level']] ?>
-                                </span>
-                                <div class="crop-title-row">
-                                    <span class="crop-icon">🌱</span>
-                                    <h3 class="crop-name"><?= htmlspecialchars($crop['name']) ?></h3>
-                                </div>
-                                <p class="crop-season"><?= htmlspecialchars($crop['season']) ?></p>
-                                <p class="crop-reason"><?= htmlspecialchars($crop['reason']) ?></p>
-                            </div>
+                    <?php if (empty($display_crops)): ?>
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: #fff; border-radius: 12px; border: 1px dashed #ccc;">
+                            <p style="color: #666; font-size: 16px;">No data uploaded yet. Please wait for the admin to import the crop dataset.</p>
                         </div>
-                    <?php endforeach; ?>
+                    <?php else: ?>
+                        <?php foreach ($display_crops as $crop): ?>
+                            <div class="crop-card card level-<?= $crop['level'] ?>">
+ 
+                                <?php if (!empty($crop['img'])): ?>
+                                    <img class="crop-img"
+                                         src="<?= htmlspecialchars($crop['img']) ?>"
+                                         alt="<?= htmlspecialchars($crop['name']) ?>"
+                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div class="crop-img-placeholder" style="display:none;">🌾</div>
+                                <?php else: ?>
+                                    <div class="crop-img-placeholder">🌾</div>
+                                <?php endif; ?>
+ 
+                                <div class="crop-body">
+                                    <span class="crop-level-pill <?= $crop['level'] ?>">
+                                        <?= $level_labels[$crop['level']] ?>
+                                    </span>
+                                    <div class="crop-title-row">
+                                        <span class="crop-icon">🌱</span>
+                                        <h3 class="crop-name"><?= htmlspecialchars($crop['name']) ?></h3>
+                                    </div>
+                                    <p class="crop-season"><?= htmlspecialchars($crop['season']) ?></p>
+                                    <p class="crop-reason"><?= htmlspecialchars($crop['reason']) ?></p>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
             </div>
  

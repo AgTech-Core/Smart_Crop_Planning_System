@@ -28,7 +28,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
         if ($result['success']) {
             $importedCount = 0;
+            $skippedCount = 0;
             $notFoundCrops = [];
+            
+            $existingCalendarCrops = [];
+            $ex_res = mysqli_query($conn, "SELECT crop_id FROM calendar");
+            while ($ex_row = mysqli_fetch_assoc($ex_res)) $existingCalendarCrops[] = $ex_row['crop_id'];
+
             $cropMap = [];
             $c_res = mysqli_query($conn, "SELECT crop_id, LOWER(crop_name) as cname FROM crops");
             while ($c_row = mysqli_fetch_assoc($c_res)) {
@@ -47,9 +53,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     if ($cropName && $startMonth >= 1 && $startMonth <= 12 && $endMonth >= 1 && $endMonth <= 12) {
                         if (isset($cropMap[$cropName])) {
                             $cId = $cropMap[$cropName];
+                            if (in_array($cId, $existingCalendarCrops)) {
+                                $skippedCount++;
+                                continue;
+                            }
+                            
                             mysqli_stmt_bind_param($stmt, 'is', $cId, $notes);
                             mysqli_stmt_execute($stmt);
                             $calendar_id = mysqli_insert_id($conn);
+                            
+                            // Add to local list to avoid duplicates in same file
+                            $existingCalendarCrops[] = $cId;
                             $start = min($startMonth, $endMonth);
                             $end   = max($startMonth, $endMonth);
                             for ($m = $start; $m <= $end; $m++) {
@@ -66,6 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 mysqli_stmt_close($stmt_m);
                 mysqli_commit($conn);
                 $success = "Successfully imported $importedCount planting windows.";
+                if ($skippedCount > 0) {
+                    $success .= " Skipped $skippedCount crops that already have planting windows.";
+                }
                 if (!empty($notFoundCrops)) {
                     $error = "The following crops were not found and were skipped: " . implode(', ', array_unique($notFoundCrops));
                 }
@@ -192,7 +209,7 @@ if (isset($_GET['edit_id'])) {
 }
 
 // --- Fetch all calendar entries ---
-$query = "SELECT cal.*, cr.crop_name,
+$query = "SELECT cal.*, cr.crop_name, cr.image as crop_image,
           (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = cal.calendar_id AND month_type = 'best') as best_months,
           (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = cal.calendar_id AND month_type = 'possible') as possible_months
           FROM calendar cal
@@ -347,7 +364,18 @@ function format_months($csv, $list) {
         <tbody>
             <?php foreach ($calendar_entries as $entry): ?>
             <tr style="border-bottom: 1px solid var(--border-color);">
-                <td style="padding: 20px 8px; font-weight: 700; color: var(--primary-color);"><?= htmlspecialchars($entry['crop_name']) ?></td>
+                <td style="padding: 20px 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 32px; height: 32px; background: #f0f0f0; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <img src="<?= crop_img_path($entry['crop_name'], $entry['crop_image'] ?? null) ?>" 
+                                 alt="<?= htmlspecialchars($entry['crop_name']) ?>" 
+                                 style="width: 100%; height: 100%; object-fit: cover;"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <span style="display: none; font-size: 14px;">🌱</span>
+                        </div>
+                        <span style="font-weight: 700; color: var(--primary-color);"><?= htmlspecialchars($entry['crop_name']) ?></span>
+                    </div>
+                </td>
                 <td style="padding: 20px 8px;">
                     <span style="display: inline-block; padding: 4px 12px; background: #e8f5e9; color: #2e7d32; border-radius: 8px; font-size: 12px; font-weight: 700;">
                         <?= format_months($entry['best_months'], $months_list) ?>

@@ -22,6 +22,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
         if ($result['success']) {
             $importedCount = 0;
+            $skippedCount = 0;
+            
+            $existingCrops = [];
+            $ex_res = mysqli_query($conn, "SELECT LOWER(crop_name) as cname FROM crops");
+            while ($ex_row = mysqli_fetch_assoc($ex_res)) $existingCrops[] = $ex_row['cname'];
             
             $soilMap = [];
             $s_res = mysqli_query($conn, "SELECT id, LOWER(type_name) as tname FROM soil_types");
@@ -33,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
             mysqli_begin_transaction($conn);
             try {
-                $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max) VALUES (?, ?, ?, ?, ?)");
+                $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, rain_tolerant) VALUES (?, ?, ?, ?, ?, ?)");
                 $soil_stmt = mysqli_prepare($conn, "INSERT INTO crop_soil_requirements (crop_id, soil_type_id) VALUES (?, ?)");
                 $water_stmt = mysqli_prepare($conn, "INSERT INTO crop_water_requirements (crop_id, water_source_id) VALUES (?, ?)");
 
@@ -45,9 +50,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     $desc = trim($row[4] ?? '');
                     $soil_input = trim($row[5] ?? '');
                     $water_input = trim($row[6] ?? '');
+                    $rain_tol_input = isset($row[7]) ? intval($row[7]) : 0;
                     
                     if ($name && in_array($season, ['wet', 'dry', 'both'])) {
-                        mysqli_stmt_bind_param($stmt, 'sssdd', $name, $season, $desc, $minTemp, $maxTemp);
+                        $name_lower = strtolower($name);
+                        if (in_array($name_lower, $existingCrops)) {
+                            $skippedCount++;
+                            continue;
+                        }
+                        
+                        mysqli_stmt_bind_param($stmt, 'sssddi', $name, $season, $desc, $minTemp, $maxTemp, $rain_tol_input);
                         mysqli_stmt_execute($stmt);
                         $new_crop_id = mysqli_insert_id($conn);
                         
@@ -80,6 +92,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 mysqli_stmt_close($water_stmt);
                 mysqli_commit($conn);
                 $success = "Successfully imported $importedCount crops.";
+                if ($skippedCount > 0) {
+                    $success .= " Skipped $skippedCount existing crops.";
+                }
             } catch (Exception $e) {
                 mysqli_rollback($conn);
                 $error = "Failed to import crops: " . $e->getMessage();
@@ -110,8 +125,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
             }
 
-            $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, image) VALUES (?, ?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, 'sssdds', $name, $season, $description, $temp_min, $temp_max, $image_name);
+            $rain_tolerant = isset($_POST['rain_tolerant']) ? 1 : 0;
+            $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, image, rain_tolerant) VALUES (?, ?, ?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, 'sssddsi', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant);
             mysqli_stmt_execute($stmt);
             $new_crop_id = mysqli_insert_id($conn);
             mysqli_stmt_close($stmt);
@@ -164,8 +180,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
             }
 
-            $stmt = mysqli_prepare($conn, "UPDATE crops SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=?, image=? WHERE crop_id=?");
-            mysqli_stmt_bind_param($stmt, 'sssddsi', $name, $season, $description, $temp_min, $temp_max, $image_name, $edit_id);
+            $rain_tolerant = isset($_POST['rain_tolerant']) ? 1 : 0;
+            $stmt = mysqli_prepare($conn, "UPDATE crops SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=?, image=?, rain_tolerant=? WHERE crop_id=?");
+            mysqli_stmt_bind_param($stmt, 'sssddsii', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant, $edit_id);
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
 
@@ -347,6 +364,13 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                     <small style="display: block; margin-top: 4px; color: var(--accent-color);">Current: <?= htmlspecialchars($edit_crop['image']) ?></small>
                 <?php endif; ?>
             </div>
+
+            <div class="form-group" style="display: flex; align-items: flex-end; padding-bottom: 12px;">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--primary-color); background: #f0f7f0; padding: 12px 16px; border-radius: 10px; border: 1.5px solid #c8e6c9;">
+                    <input type="checkbox" name="rain_tolerant" value="1" <?= ($edit_crop['rain_tolerant'] ?? 0) ? 'checked' : '' ?>>
+                    Rain Tolerant (Can withstand heavy rain)
+                </label>
+            </div>
         </div>
 
         <div style="margin-top: 20px;">
@@ -405,6 +429,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Crop Name</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Season</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Temp Range</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Rain Tolerant</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Requirements</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; text-align: center;">Actions</th>
             </tr>
@@ -435,6 +460,11 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                 </td>
                 <td style="padding: 20px 8px; font-size: 14px;">
                     <?= $c['ideal_temp_min'] ?? '—' ?>°C – <?= $c['ideal_temp_max'] ?? '—' ?>°C
+                </td>
+                <td style="padding: 20px 8px;">
+                    <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; background: <?= $c['rain_tolerant'] ? '#e8f5e9' : '#f5f5f5' ?>; color: <?= $c['rain_tolerant'] ? '#2e7d32' : '#999' ?>;">
+                        <?= $c['rain_tolerant'] ? 'YES' : 'NO' ?>
+                    </span>
                 </td>
                 <td style="padding: 20px 8px;">
                     <div style="font-size: 12px; line-height: 1.5;">

@@ -217,7 +217,10 @@ $no_profile   = $total - count($with_profile);
         </thead>
         <tbody>
             <?php foreach ($farmers as $f): 
-                $has_profile = !empty($f['profile_id']) && !empty($f['location']);
+                $has_profile = !empty($f['profile_id']) && 
+                               !empty($f['location']) && 
+                               !empty($f['soil_type']) && 
+                               !empty($f['water_source']);
             ?>
             <tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="padding: 20px 8px;">

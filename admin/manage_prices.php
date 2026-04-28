@@ -22,7 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
         if ($result['success']) {
             $importedCount = 0;
+            $skippedCount = 0;
             $notFoundCrops = [];
+            
+            // Map to track existing prices to avoid duplicates within same dataset or against DB
+            $existingPriceMap = [];
+            $ep_res = mysqli_query($conn, "SELECT crop_id, price_per_kg FROM prices");
+            while ($ep_row = mysqli_fetch_assoc($ep_res)) {
+                $existingPriceMap[$ep_row['crop_id'] . '_' . floatval($ep_row['price_per_kg'])] = true;
+            }
+
             $cropMap = [];
             $c_res = mysqli_query($conn, "SELECT crop_id, LOWER(crop_name) as cname FROM crops");
             while ($c_row = mysqli_fetch_assoc($c_res)) {
@@ -37,9 +46,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     if ($cropName && $price > 0) {
                         if (isset($cropMap[$cropName])) {
                             $cId = $cropMap[$cropName];
+                            if (isset($existingPriceMap[$cId . '_' . floatval($price)])) {
+                                $skippedCount++;
+                                continue;
+                            }
+                            
                             mysqli_stmt_bind_param($stmt, 'id', $cId, $price);
                             mysqli_stmt_execute($stmt);
                             $importedCount++;
+                            // Add to local map to avoid duplicates in the same file
+                            $existingPriceMap[$cId . '_' . floatval($price)] = true;
                         } else {
                             $notFoundCrops[] = $row[0];
                         }
@@ -48,6 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 mysqli_stmt_close($stmt);
                 mysqli_commit($conn);
                 $success = "Successfully imported $importedCount prices.";
+                if ($skippedCount > 0) {
+                    $success .= " Skipped $skippedCount duplicate price entries.";
+                }
                 if (!empty($notFoundCrops)) {
                     $error = "The following crops were not found and were skipped: " . implode(', ', array_unique($notFoundCrops));
                 }
@@ -129,7 +148,7 @@ while ($row = mysqli_fetch_assoc($crops_result)) {
 
 // --- Fetch all prices ---
 $prices_result = mysqli_query($conn,
-    "SELECT cp.price_id, c.crop_name, cp.crop_id, cp.price_per_kg, cp.updated_at
+    "SELECT cp.price_id, c.crop_name, c.image as crop_image, cp.crop_id, cp.price_per_kg, cp.updated_at
      FROM prices cp
      JOIN crops c ON cp.crop_id = c.crop_id
      ORDER BY cp.updated_at DESC"
@@ -245,9 +264,18 @@ while ($row = mysqli_fetch_assoc($prices_result)) {
             <?php foreach ($prices as $p): ?>
             <tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="padding: 20px 8px;">
-                    <span style="display: inline-block; padding: 4px 12px; background: rgba(93, 184, 90, 0.1); color: var(--accent-color); border-radius: 8px; font-size: 14px; font-weight: 600;">
-                        <?= htmlspecialchars($p['crop_name']) ?>
-                    </span>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 32px; height: 32px; background: #f0f0f0; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <img src="<?= crop_img_path($p['crop_name'], $p['crop_image'] ?? null) ?>" 
+                                 alt="<?= htmlspecialchars($p['crop_name']) ?>" 
+                                 style="width: 100%; height: 100%; object-fit: cover;"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <span style="display: none; font-size: 14px;">🌱</span>
+                        </div>
+                        <span style="display: inline-block; padding: 4px 12px; background: rgba(93, 184, 90, 0.1); color: var(--accent-color); border-radius: 8px; font-size: 14px; font-weight: 600;">
+                            <?= htmlspecialchars($p['crop_name']) ?>
+                        </span>
+                    </div>
                 </td>
                 <td style="padding: 20px 8px; font-size: 18px; font-weight: 700; color: var(--primary-color);">
                     ₱<?= number_format($p['price_per_kg'], 2) ?>

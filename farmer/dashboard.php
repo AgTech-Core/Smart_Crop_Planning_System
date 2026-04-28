@@ -101,36 +101,35 @@ if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_sourc
 require_once '../includes/header.php'; 
 ?>
 
-<!-- Welcome Banner -->
-<div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; background: linear-gradient(135deg, #1a2e1a 0%, #2d5a2d 100%); color: #fff;">
+<div class="card shadow-md bg-white animate-up" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; background: linear-gradient(135deg, #1a2e1a 0%, #2d5a2d 100%); color: #fff;">
     <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 8px;">Mabuhay, <?php echo htmlspecialchars($name); ?>!</h1>
     <p style="opacity: 0.9; font-size: 15px;">Stay updated with the latest weather and crop insights tailored for your farm.</p>
 </div>
 
 <!-- Weather Stats Grid -->
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 32px;">
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+    <div class="card shadow-md bg-white animate-up" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px; animation-delay: 0.1s;">
         <div style="font-size: 32px;">🌡️</div>
         <div>
             <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Temp</p>
             <h4 style="font-size: 20px; font-weight: 700;"><?php echo $temperature; ?>°C</h4>
         </div>
     </div>
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+    <div class="card shadow-md bg-white animate-up" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px; animation-delay: 0.2s;">
         <div style="font-size: 32px;">🌤️</div>
         <div>
             <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Condition</p>
             <h4 style="font-size: 20px; font-weight: 700;"><?php echo $weather_condition; ?></h4>
         </div>
     </div>
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+    <div class="card shadow-md bg-white animate-up" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px; animation-delay: 0.3s;">
         <div style="font-size: 32px;">💧</div>
         <div>
             <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Humidity</p>
             <h4 style="font-size: 20px; font-weight: 700;"><?php echo $humidity; ?>%</h4>
         </div>
     </div>
-    <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px;">
+    <div class="card shadow-md bg-white animate-up" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px; animation-delay: 0.4s;">
         <div style="font-size: 32px;">🌬️</div>
         <div>
             <p style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Wind</p>
@@ -148,8 +147,8 @@ require_once '../includes/header.php';
         <!-- Recommendation Card -->
         <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color);">
             <h3 style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-bottom: 20px;">🌱 Smart Recommendation</h3>
-            <?php if ($rec_data): ?>
-                <div style="background: rgba(93, 184, 90, 0.05); padding: 24px; border-radius: 12px; border: 1px dashed var(--accent-color); display: flex; align-items: center; gap: 24px;">
+            <?php if ($rec_data && isset($rec_data['top']) && $rec_data['top'] !== 'none'): ?>
+                <div style="background: rgba(93, 184, 90, 0.05); padding: 24px; border-radius: 12px; border: 1px dashed var(--border-color); display: flex; align-items: center; gap: 24px;">
                     <div style="flex-shrink: 0; width: 100px; height: 100px; background: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border-color);">
                         <img src="<?= crop_img_path($rec_data['top'], $rec_data['top_image'] ?? null) ?>" 
                              alt="<?= htmlspecialchars($rec_data['top']) ?>" 
@@ -162,6 +161,11 @@ require_once '../includes/header.php';
                         <h2 style="color: var(--accent-color); font-size: 32px; font-weight: 800; margin: 0;"><?= $rec_data['top'] ?></h2>
                         <a href="recommendations.php" style="display: inline-block; margin-top: 12px; color: var(--accent-color); font-weight: 600; text-decoration: none;">View Detailed Analysis →</a>
                     </div>
+                </div>
+            <?php elseif ($profile && !empty($profile['soil_type_id'])): ?>
+                <div style="text-align: center; padding: 32px; background: #f9f9f9; border-radius: 12px; border: 1px dashed #ccc;">
+                    <p style="color: var(--text-muted); margin-bottom: 8px;">📊 Dataset not yet available.</p>
+                    <p style="color: #888; font-size: 14px;">The administrator hasn't uploaded any crop data for your soil type yet.</p>
                 </div>
             <?php else: ?>
                 <div style="text-align: center; padding: 32px;">
@@ -210,19 +214,24 @@ require_once '../includes/header.php';
             </div>
         </div>
 
-        <!-- Quick Links -->
         <div style="display: flex; flex-direction: column; gap: 16px;">
-            <a href="market_prices.php" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; transition: transform 0.2s;">
-                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px;">💰 Market Prices</h4>
-                <p style="color: var(--text-muted); font-size: 13px;">Check latest crop value.</p>
+            <a href="market_prices.php" class="interactive-card animate-up" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; animation-delay: 0.5s;">
+                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 1.2em;">💰</span> Market Prices
+                </h4>
+                <p style="color: var(--text-muted); font-size: 13px;">Check latest crop values and market trends.</p>
             </a>
-            <a href="planting_calendar.php" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; transition: transform 0.2s;">
-                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px;">📅 Planting Calendar</h4>
-                <p style="color: var(--text-muted); font-size: 13px;">Plan your next cycle.</p>
+            <a href="planting_calendar.php" class="interactive-card animate-up" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; animation-delay: 0.6s;">
+                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 1.2em;">📅</span> Planting Calendar
+                </h4>
+                <p style="color: var(--text-muted); font-size: 13px;">View your personalized seasonal planting guide.</p>
             </a>
-            <a href="report.php" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; transition: transform 0.2s;">
-                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px;">📋 Detailed Report</h4>
-                <p style="color: var(--text-muted); font-size: 13px;">View and print your analysis.</p>
+            <a href="report.php" class="interactive-card animate-up" style="display: block; padding: 20px; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; text-decoration: none; animation-delay: 0.7s;">
+                <h4 style="color: var(--primary-color); font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 1.2em;">📋</span> Detailed Report
+                </h4>
+                <p style="color: var(--text-muted); font-size: 13px;">Generate and print your farm analysis reports.</p>
             </a>
         </div>
 

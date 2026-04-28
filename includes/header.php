@@ -64,10 +64,37 @@ if (!function_exists('crop_img_path')) {
         $map = [
             'rice (irrigated)'  => 'rice.png',
             'corn (yellow)'     => 'corn_yellow.png',
+            'yellow corn'       => 'corn_yellow.png',
             'mung bean'         => 'mung_bean.png',
             'sweet potato'      => 'sweet_potato.png',
             'bell pepper'       => 'bellpaper.jpg',
             'white corn'        => 'whitecorn.jpg',
+            'tomato'            => 'tomato.png',
+            'eggplant'          => 'eggplant.png',
+            'cabbage'           => 'cabbage.jpg',
+            'onion'             => 'onion.jpg',
+            'garlic'            => 'garlic.jpg',
+            'peanut'            => '1777301125_peanut.jpg',
+            'cassava'           => 'cassava.jpg',
+            'banana'            => 'banana.png',
+            'mango'             => 'mango.png',
+            'coffee'            => 'coffee.jpg',
+            'sugarcane'         => 'sugarcane.jpg',
+            'sugar cane'        => 'sugarcane.jpg',
+            'abaca'             => 'abaca.png',
+            'tobacco'           => 'tobacco.png',
+            'bitter gourd'      => '1777298645_bitter_gourd.jpg',
+            'ampalaya'          => '1777298645_bitter_gourd.jpg',
+            'okra'              => 'okra.png',
+            'ginger'            => 'ginger.png',
+            'pineapple'         => 'pineapple.png',
+            'carrot'            => 'carrot.jpg',
+            'carrots'           => 'carrot.jpg',
+            'cacao'             => 'cacao.jpg',
+            'potato'            => 'potato.jpg',
+            'lettuce'           => '1777366845_lettuce.jpg',
+            'pechay'            => '1777369024_pechay.jpg',
+            'squash'            => '1777368991_squash.jpg',
         ];
         
         if (isset($map[$key])) {
@@ -170,9 +197,7 @@ if (!function_exists('crop_img_path')) {
     <?php if ($is_admin): ?>
     <div id="userPopup" style="display:none; position:absolute; right:0; top:60px; background:white; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.15); padding:20px; min-width:260px; z-index:9999; border:1px solid #e0e0e0;">
         <p style="margin:0 0 4px 0;">👤 <strong><?= htmlspecialchars($username) ?></strong></p>
-        <p style="margin:0 0 12px 0; font-size:13px; color:#666;">🔑 <?= ucfirst($panel_type) ?></p>
-        <hr style="border:none; border-top:1px solid #eee; margin:8px 0;">
-        <a href="/Smart_Crop_Planning_System/loginForm/logout.php" style="color:#c62828; font-weight:600; font-size:13px; text-decoration:none;">🚪 Logout</a>
+        <p style="margin:0; font-size:13px; color:#666;">🔑 <?= ucfirst($panel_type) ?></p>
     </div>
     <?php endif; ?>
 </div>

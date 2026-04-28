@@ -14,9 +14,12 @@ if (isset($current_user_location) && !empty($current_user_location)) {
     $search_query = trim($user_location);
 }
 
+// Create a context with a timeout (2 seconds) to prevent hanging on slow internet
+$ctx = stream_context_create(['http' => ['timeout' => 2]]);
+
 if (!empty($search_query)) {
     $search_url = "https://geocoding-api.open-meteo.com/v1/search?name=" . urlencode($search_query) . "&count=1&language=en&format=json";
-    $search_response = @file_get_contents($search_url);
+    $search_response = @file_get_contents($search_url, false, $ctx);
     if ($search_response) {
         $search_data = json_decode($search_response, true);
         if (!empty($search_data['results'][0])) {
@@ -43,7 +46,7 @@ if (isset($_SESSION[$cache_key]) && isset($_SESSION[$cache_time_key]) && (time()
     $url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,wind_speed_10m,rain,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min,rain_sum&timezone=Asia/Manila&forecast_days=5";
 
     // FIX 3: Wrap in error check — graceful offline handling
-    $response = @file_get_contents($url);
+    $response = @file_get_contents($url, false, $ctx);
 
     if (!$response) {
         // Offline or API failed — show friendly message, don't crash

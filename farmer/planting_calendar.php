@@ -45,29 +45,7 @@ if ($calendar_result && $calendar_result->num_rows > 0) {
     }
 } else {
     // Fallback data
-    $crops = [
-        ["crop" => "Rice (Wet)",    "best" => [6,7,8,9],     "possible" => [5,10]],
-        ["crop" => "Rice (Dry)",    "best" => [11,12,1,2],   "possible" => [3,10]],
-        ["crop" => "Corn",          "best" => [5,6,10,11],   "possible" => [4,7,12]],
-        ["crop" => "Tomato",        "best" => [9,10,11],     "possible" => [1,8,12]],
-        ["crop" => "Eggplant",      "best" => [6,7,10,11],   "possible" => [5,8,9,12]],
-        ["crop" => "Mung Bean",     "best" => [2,3,10,11],   "possible" => [1,4,9]],
-        ["crop" => "Sweet Potato",  "best" => [4,5,7,8],     "possible" => [3,6,9]],
-        ["crop" => "Peanut",        "best" => [2,3,10,11],   "possible" => [1,4,9,12]],
-        ["crop" => "Watermelon",    "best" => [11,12,1,2],   "possible" => [3,10]],
-        ["crop" => "Squash",        "best" => [3,4,9,10],    "possible" => [2,5,8,11]],
-        ["crop" => "Okra",          "best" => [4,5,6,7],     "possible" => [3,8]],
-        ["crop" => "Kangkong",      "best" => [5,6,7,8],     "possible" => [4,9]],
-        ["crop" => "Garlic",        "best" => [10,11,12],    "possible" => [1,9]],
-        ["crop" => "Onion",         "best" => [10,11,12,1],  "possible" => [2,9]],
-        ["crop" => "Lettuce",       "best" => [11,12,1,2],   "possible" => [10,3]],
-        ["crop" => "String Beans",  "best" => [3,4,9,10],    "possible" => [2,5,8]],
-        ["crop" => "Ampalaya",      "best" => [3,4,5,9],     "possible" => [2,6,8]],
-        ["crop" => "Pechay",        "best" => [10,11,12,1],  "possible" => [2,9]],
-        ["crop" => "Pepper",        "best" => [9,10,11],     "possible" => [8,12,1]],
-        ["crop" => "Taro",          "best" => [4,5,6,7],     "possible" => [3,8]],
-        ["crop" => "Sitao",         "best" => [4,5,9,10],    "possible" => [3,6,8]],
-    ];
+    $crops = [];
 }
 
 $months      = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -176,29 +154,38 @@ require_once '../includes/header.php';
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($crops as $crop):
-                            $is_farmer_crop = matches_farmer_crop($crop['crop'], $farmer_crops);
-                        ?>
-                            <tr class="<?= $is_farmer_crop ? 'pc-farmer-row' : '' ?>">
-                                <td class="pc-crop-cell">
-                                    <?php if ($is_farmer_crop): ?>
-                                        <span class="pc-star">⭐</span>
-                                    <?php endif; ?>
-                                    <?= htmlspecialchars($crop['crop']) ?>
+                        <?php if (empty($crops)): ?>
+                            <tr>
+                                <td colspan="13" style="text-align: center; padding: 64px; color: var(--text-muted);">
+                                    <div style="font-size: 32px; margin-bottom: 12px;">📅</div>
+                                    No data uploaded yet. Please wait for the admin to configure the planting calendar.
                                 </td>
-                                <?php for ($m = 1; $m <= 12; $m++):
-                                    $status     = get_cell_status($crop, $m);
-                                    $is_current = ($m === $current_month);
-                                    $tooltip    = htmlspecialchars($crop['crop']) . ' — ' . $full_months[$m - 1] . ': ' .
-                                                  ($status === 'best' ? 'Best planting window' :
-                                                  ($status === 'possible' ? 'Possible but not ideal' : 'Not recommended'));
-                                ?>
-                                    <td class="<?= $is_current ? 'pc-current-col' : '' ?>">
-                                        <div class="pc-cell pc-cell-<?= $status ?>" title="<?= $tooltip ?>"></div>
-                                    </td>
-                                <?php endfor; ?>
                             </tr>
-                        <?php endforeach; ?>
+                        <?php else: ?>
+                            <?php foreach ($crops as $crop):
+                                $is_farmer_crop = matches_farmer_crop($crop['crop'], $farmer_crops);
+                            ?>
+                                <tr class="<?= $is_farmer_crop ? 'pc-farmer-row' : '' ?>">
+                                    <td class="pc-crop-cell">
+                                        <?php if ($is_farmer_crop): ?>
+                                            <span class="pc-star">⭐</span>
+                                        <?php endif; ?>
+                                        <?= htmlspecialchars($crop['crop']) ?>
+                                    </td>
+                                    <?php for ($m = 1; $m <= 12; $m++):
+                                        $status     = get_cell_status($crop, $m);
+                                        $is_current = ($m === $current_month);
+                                        $tooltip    = htmlspecialchars($crop['crop']) . ' — ' . $full_months[$m - 1] . ': ' .
+                                                      ($status === 'best' ? 'Best planting window' :
+                                                      ($status === 'possible' ? 'Possible but not ideal' : 'Not recommended'));
+                                    ?>
+                                        <td class="<?= $is_current ? 'pc-current-col' : '' ?>">
+                                            <div class="pc-cell pc-cell-<?= $status ?>" title="<?= $tooltip ?>"></div>
+                                        </td>
+                                    <?php endfor; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>

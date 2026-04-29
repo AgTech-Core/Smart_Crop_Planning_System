@@ -4,6 +4,15 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Helper function for crop image path
+function crop_img_path($crop_name, $custom_image = null) {
+    if (!empty($custom_image)) {
+        return '../assets/images/crops/' . htmlspecialchars($custom_image);
+    }
+    $slug = strtolower(str_replace(' ', '_', $crop_name));
+    return '../assets/images/crops/' . $slug . '.jpg';
+}
+
 // ── Determine who is logged in based on DB schema keys ──
 $is_admin = isset($_SESSION['admin_id']);
 $is_farmer = isset($_SESSION['user_id']);

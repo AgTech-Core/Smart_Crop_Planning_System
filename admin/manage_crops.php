@@ -41,11 +41,6 @@ function getCropWaters($conn, $crop_id) {
 // ─────────────────────────────────────────────
 // Helper: image path
 // ─────────────────────────────────────────────
-function crop_img_path($crop_name, $image) {
-    if (!empty($image)) return '../assets/images/' . htmlspecialchars($image);
-    $slug = strtolower(str_replace(' ', '_', $crop_name));
-    return '../assets/images/' . $slug . '.jpg';
-}
 
 // ─────────────────────────────────────────────
 // HANDLE: Import from Excel

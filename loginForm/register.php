@@ -32,10 +32,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             if ($stmt->execute()) {
     header("Location: login.php?registered=success");
     exit();
+} else {
+    $error = "Error: " . $conn->error;
 }
-            } else {
-                $error = "Error: " . $conn->error;
-            }
         }
     }
 }

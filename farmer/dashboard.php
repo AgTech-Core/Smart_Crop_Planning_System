@@ -125,11 +125,11 @@ require_once '../includes/header.php';
                         <a href="recommendations.php" style="display: inline-block; margin-top: 12px; color: var(--accent-color); font-weight: 600; text-decoration: none;">View Detailed Analysis →</a>
                     </div>
                 </div>
-            <?php elseif ($profile && !empty($profile['soil_type_id'])): ?>
-                <div style="text-align: center; padding: 32px; background: #f9f9f9; border-radius: 12px; border: 1px dashed #ccc;">
-                    <p style="color: var(--text-muted); margin-bottom: 8px;">📊 Dataset not yet available.</p>
-                    <p style="color: #888; font-size: 14px;">The administrator hasn't uploaded any crop data for your soil type yet.</p>
-                </div>
+            <?php elseif ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])): ?>
+    <div style="text-align: center; padding: 32px; background: #f9f9f9; border-radius: 12px; border: 1px dashed #ccc;">
+        <p style="color: var(--text-muted); margin-bottom: 8px;">📊 Dataset not yet available.</p>
+        <p style="color: #888; font-size: 14px;">The administrator hasn't uploaded any crop data for your soil type yet.</p>
+    </div>
             <?php else: ?>
                 <div style="text-align: center; padding: 32px;">
                     <p style="color: var(--text-muted); margin-bottom: 16px;">Complete your farming profile to get personalized crop recommendations.</p>

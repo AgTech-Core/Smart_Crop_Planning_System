@@ -13,10 +13,10 @@ $name = $_SESSION['name'] ?? 'User';
 /* =========================
    FETCH MARKET PRICES
 ========================= */
-$sql = "SELECT c.crop_name, c.image as crop_image, cp.price_per_kg, cp.updated_at
-        FROM prices cp
-        JOIN crops c ON cp.crop_id = c.crop_id
-        ORDER BY cp.updated_at DESC";
+$sql = "SELECT crop_name, image as crop_image, price_per_kg, price_updated_at as updated_at
+        FROM crops
+        WHERE price_per_kg IS NOT NULL
+        ORDER BY price_updated_at DESC";
 
 $result = mysqli_query($conn, $sql);
 

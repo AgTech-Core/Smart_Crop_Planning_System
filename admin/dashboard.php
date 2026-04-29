@@ -53,10 +53,6 @@ $latest_price = $price_result ? mysqli_fetch_assoc($price_result) : null;
 // ─────────────────────────────────────────────
 // Helper: image path
 // ─────────────────────────────────────────────
-function crop_img_path($crop_name, $image) {
-    if (!empty($image)) return '../assets/images/' . htmlspecialchars($image);
-    return '../assets/images/' . strtolower(str_replace(' ', '_', $crop_name)) . '.jpg';
-}
 ?>
 
 <!-- Page Title -->

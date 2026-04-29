@@ -134,12 +134,7 @@ $crops = [];
 while ($row = mysqli_fetch_assoc($crops_result))
     $crops[] = $row;
 
-function crop_img_path($crop_name, $image)
-{
-    if (!empty($image))
-        return '../assets/images/' . htmlspecialchars($image);
-    return '../assets/images/' . strtolower(str_replace(' ', '_', $crop_name)) . '.jpg';
-}
+
 ?>
 
 <div class="page-title-box" style="margin-bottom: 28px;">

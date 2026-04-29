@@ -24,8 +24,26 @@ if ($stmt) {
 }
 
 // 2. Define Options (Based on your SQL ENUMs and standard types)
-$soil_options  = ['clay', 'sandy', 'loamy', 'silty', 'peaty', 'chalky'];
-$water_options = ['irrigation', 'rainfed', 'well', 'river', 'reservoir', 'canal'];
+// Fetch actual soil types that appear in crop_soil_requirements
+$soil_options = [];
+$soil_res = $conn->query("SELECT DISTINCT soil_type FROM crop_soil_requirements ORDER BY soil_type");
+if ($soil_res) {
+    while ($row = $soil_res->fetch_assoc()) {
+        $soil_options[] = $row['soil_type'];
+    }
+}
+// Fallback if none found
+if (empty($soil_options)) $soil_options = ['clay', 'sandy', 'loam', 'silt', 'mixed'];
+
+// Fetch actual water sources that appear in crop_water_requirements
+$water_options = [];
+$water_res = $conn->query("SELECT DISTINCT water_source FROM crop_water_requirements ORDER BY water_source");
+if ($water_res) {
+    while ($row = $water_res->fetch_assoc()) {
+        $water_options[] = $row['water_source'];
+    }
+}
+if (empty($water_options)) $water_options = ['rain', 'irrigation', 'both'];
 $budget_options   = ["low" => "Low", "medium" => "Medium", "high" => "High"];
 $priority_options = ["maximize_profit" => "Maximize Profit", "minimize_risk" => "Minimize Risk", "both" => "Both"];
 

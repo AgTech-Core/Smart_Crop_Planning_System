@@ -31,19 +31,16 @@ if (!function_exists('getWeatherCondition')) {
 }
 
 /**
- * Get Alert Level from weather code (Julia's alert logic)
+ * Get Alert Level from weather code
  * Returns: 'danger', 'warning', or 'normal'
  */
 function getAlertLevel($weathercode) {
-    // DANGER — Thunderstorm or heavy rain showers
     if ($weathercode == 95 || $weathercode == 82) {
         return 'danger';
     }
-    // WARNING — Moderate rain, rain showers, drizzle
     if (in_array($weathercode, [61, 63, 65, 80, 81])) {
         return 'warning';
     }
-    // NORMAL — Everything else
     return 'normal';
 }
 
@@ -53,16 +50,29 @@ function getAlertLevel($weathercode) {
 function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     global $conn;
 
-    $season = getSeason();
+    $season       = getSeason();
     $weather_desc = getWeatherCondition($weathercode);
-    $alert_level = getAlertLevel($weathercode);
-    $month_now = date('n');
+    $alert_level  = getAlertLevel($weathercode);
+    $month_now    = date('n');
 
     // -------------------------------------------------------
-    // ALERT AWARENESS — Week 4 Addition
+    // SAFETY CHECK — if profile is incomplete, return message
     // -------------------------------------------------------
+    if (empty($user_soil_id) || empty($user_water_id)) {
+        return [
+            "top"          => "none",
+            "top_id"       => null,
+            "alternatives" => [],
+            "season"       => $season,
+            "weather"      => $weather_desc,
+            "alert_level"  => "normal",
+            "reason"       => "Please complete your Farmer Profile — set your soil type and water source to get crop recommendations."
+        ];
+    }
 
+    // -------------------------------------------------------
     // DANGER: Storm detected — do not recommend anything
+    // -------------------------------------------------------
     if ($alert_level === 'danger') {
         return [
             "top"          => "none",
@@ -76,13 +86,8 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     }
 
     // -------------------------------------------------------
-    // soil and water IDs are now passed directly from profile
-    // -------------------------------------------------------
-
-    // -------------------------------------------------------
     // WARNING: Heavy rain — only rain-tolerant crops
     // -------------------------------------------------------
-
     if ($alert_level === 'warning') {
         $query = "
             SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image, cal.notes
@@ -98,6 +103,20 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
         ";
 
         $stmt = $conn->prepare($query);
+
+        // Safety check — if query fails
+        if (!$stmt) {
+            return [
+                "top"          => "none",
+                "top_id"       => null,
+                "alternatives" => [],
+                "season"       => $season,
+                "weather"      => $weather_desc,
+                "alert_level"  => "warning",
+                "reason"       => "Database error: " . $conn->error
+            ];
+        }
+
         $stmt->bind_param("iiii", $month_now, $user_soil_id, $user_water_id, $user_water_id);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -112,6 +131,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
                 'notes'=> $row['notes']
             ];
         }
+        $stmt->close();
 
         if (!empty($recommended)) {
             return [
@@ -137,9 +157,8 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     }
 
     // -------------------------------------------------------
-    // NORMAL: original Week 3 logic runs here
+    // NORMAL: regular recommendation logic
     // -------------------------------------------------------
-
     $query = "
         SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image, cal.notes 
         FROM crops c
@@ -153,6 +172,20 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
     ";
 
     $stmt = $conn->prepare($query);
+
+    // Safety check — if query fails
+    if (!$stmt) {
+        return [
+            "top"          => "none",
+            "top_id"       => null,
+            "alternatives" => [],
+            "season"       => $season,
+            "weather"      => $weather_desc,
+            "alert_level"  => "normal",
+            "reason"       => "Database error: " . $conn->error
+        ];
+    }
+
     $stmt->bind_param("iiii", $month_now, $user_soil_id, $user_water_id, $user_water_id);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -167,6 +200,7 @@ function get_recommendation($user_soil_id, $user_water_id, $weathercode) {
             'notes'=> $row['notes']
         ];
     }
+    $stmt->close();
 
     if (!empty($recommended)) {
         return [

@@ -23,12 +23,12 @@ $water = 'unknown';
 $table_check = $conn->query("SHOW TABLES LIKE 'farmer_profiles'");
 if ($table_check && $table_check->num_rows > 0) {
     $stmt = $conn->prepare("
-        SELECT p.*, s.type_name as soil_type_name, w.source_name as water_source_name 
-        FROM farmer_profiles p
-        LEFT JOIN soil_types s ON p.soil_type_id = s.id
-        LEFT JOIN water_sources w ON p.water_source_id = w.id
-        WHERE p.user_id = ?
-    ");
+    SELECT p.*, s.type_name as soil_type_name, w.source_name as water_source_name 
+    FROM farmer_profiles p
+    LEFT JOIN soil_types s ON p.soil_type_id = s.id
+    LEFT JOIN water_sources w ON p.water_source_id = w.id
+    WHERE p.user_id = ?
+");
     if ($stmt) {
         $stmt->bind_param("i", $user_id);
         $stmt->execute();

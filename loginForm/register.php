@@ -30,13 +30,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmt->bind_param("sss", $username, $email, $hashed);
 
             if ($stmt->execute()) {
-                $uid   = $stmt->insert_id;
-                // Always create a farmer profile row
-                $pstmt = $conn->prepare("INSERT INTO farmer_profiles (user_id) VALUES (?)");
-                $pstmt->bind_param("i", $uid);
-                $pstmt->execute();
-                header("Location: login.php?registered=success");
-                exit();
+    header("Location: login.php?registered=success");
+    exit();
+}
             } else {
                 $error = "Error: " . $conn->error;
             }

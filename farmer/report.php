@@ -375,11 +375,11 @@ require_once '../includes/header.php';
             </div>
             <div class="info-item">
                 <span class="info-label">Soil Composition</span>
-                <span class="info-value"><?= htmlspecialchars($profile['soil_name'] ?? 'Not set') ?></span>
+                <span class="info-value"><?= ucfirst(htmlspecialchars($profile['soil_type'] ?? 'Not set')) ?></span>
             </div>
             <div class="info-item">
                 <span class="info-label">Water Source</span>
-                <span class="info-value"><?= htmlspecialchars($profile['water_name'] ?? 'Not set') ?></span>
+                <span class="info-value"><?= ucfirst(htmlspecialchars($profile['water_source'] ?? 'Not set')) ?></span>
             </div>
         </div>
     </div>

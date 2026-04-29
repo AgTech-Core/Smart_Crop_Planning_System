@@ -11,22 +11,28 @@ if (!isset($_SESSION['user_id'])) {
 
 $user_id = $_SESSION['user_id'];
 
-// 1. Fetch Farmer & User Info
+// 1. Fetch Farmer & User Info directly from 'users' table
+// Based on your new schema: soil_type and water_source are columns in 'users'
 $profile = null;
 $stmt = $conn->prepare("
-    SELECT u.user_name, u.email, fp.*, st.type_name as soil_name, ws.source_name as water_name 
-    FROM users u
-    LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id
-    LEFT JOIN soil_types st ON fp.soil_type_id = st.id
-    LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
-    WHERE u.user_id = ?
+    SELECT 
+        user_name, 
+        email, 
+        location, 
+        land_area_hectares, 
+        soil_type, 
+        water_source,
+        current_crops,
+        failed_crops
+    FROM users 
+    WHERE user_id = ?
 ");
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $profile = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-$name = $profile['user_name'] ?? $_SESSION['name'] ?? 'User';
+$name = $profile['user_name'] ?? 'User';
 $email = $profile['email'] ?? 'Not available';
 
 // 2. Get Weather & Recommendation
@@ -34,8 +40,9 @@ $current_user_location = $profile['location'] ?? '';
 include '../api/get_weather.php'; // Defines $data, $weathercode, etc.
 
 $rec_data = null;
-if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_source_id'])) {
-    $rec_data = get_recommendation($profile['soil_type_id'], $profile['water_source_id'], $weathercode ?? 0);
+// Updated logic to pass the string values (loamy, irrigation, etc.)
+if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])) {
+    $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $weathercode ?? 0);
 }
 
 // 3. Prepare Alternatives (Top 3)
@@ -49,15 +56,14 @@ if ($rec_data && !empty($rec_data['alternatives'])) {
     }
 }
 
-// 4. Fetch Calendar for Top Crop
+// 4. Fetch Calendar for Top Crop using 'crop_planting_months' table
 $planting_months = [];
 if ($rec_data && isset($rec_data['top_id'])) {
     $cal_stmt = $conn->prepare("
-        SELECT cm.month_at, cm.month_type 
-        FROM calendar_months cm 
-        JOIN calendar c ON cm.calendar_id = c.calendar_id 
-        WHERE c.crop_id = ? 
-        ORDER BY cm.month_at ASC
+        SELECT month_at, month_type 
+        FROM crop_planting_months 
+        WHERE crop_id = ? 
+        ORDER BY month_at ASC
     ");
     $cal_stmt->bind_param("i", $rec_data['top_id']);
     $cal_stmt->execute();
@@ -451,4 +457,4 @@ require_once '../includes/header.php';
 
 </div>
 
-<?php require_once '../includes/footer.php'; ?>
+<?php require_once '../includes/footer.php'; ?>

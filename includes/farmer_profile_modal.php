@@ -1,35 +1,24 @@
 <?php
+// farmer_profile_modal.php - Updated for new database schema
 if (!isset($conn)) require_once __DIR__ . '/db_connect.php';
 $profile_data = [];
 
 if (!empty($_SESSION['user_id']) && isset($conn) && $conn) {
-    $has_soil_join = false;
-    $has_water_join = false;
-
-    $soil_col = $conn->query("SHOW COLUMNS FROM farmer_profiles LIKE 'soil_type_id'");
-    $water_col = $conn->query("SHOW COLUMNS FROM farmer_profiles LIKE 'water_source_id'");
-    $soil_tbl = $conn->query("SHOW TABLES LIKE 'soil_types'");
-    $water_tbl = $conn->query("SHOW TABLES LIKE 'water_sources'");
-
-    if ($soil_col && $soil_col->num_rows > 0 && $water_col && $water_col->num_rows > 0
-        && $soil_tbl && $soil_tbl->num_rows > 0 && $water_tbl && $water_tbl->num_rows > 0) {
-        $has_soil_join = true;
-        $has_water_join = true;
-    }
-
-    if ($has_soil_join && $has_water_join) {
-        $query = "SELECT fp.*, st.type_name as soil_type, ws.source_name as water_source, u.email "
-               . "FROM users u "
-               . "LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id "
-               . "LEFT JOIN soil_types st ON fp.soil_type_id = st.id "
-               . "LEFT JOIN water_sources ws ON fp.water_source_id = ws.id "
-               . "WHERE u.user_id = ?";
-    } else {
-        $query = "SELECT fp.*, fp.soil_type as soil_type, fp.water_source as water_source, u.email "
-               . "FROM users u "
-               . "LEFT JOIN farmer_profiles fp ON u.user_id = fp.user_id "
-               . "WHERE u.user_id = ?";
-    }
+    /**
+     * NEW SCHEMA UPDATE: 
+     * Data is now pulled directly from the 'users' table.
+     * Columns: location, soil_type, water_source, land_area_hectares
+     */
+    $query = "SELECT 
+                user_id, 
+                user_name, 
+                email, 
+                location, 
+                soil_type, 
+                water_source, 
+                land_area_hectares 
+              FROM users 
+              WHERE user_id = ?";
 
     $p_stmt = $conn->prepare($query);
     if ($p_stmt) {
@@ -40,18 +29,16 @@ if (!empty($_SESSION['user_id']) && isset($conn) && $conn) {
         $p_stmt->close();
     }
 }
-
 ?>
 
-<!-- Farmer Profile Modal -->
 <div id="farmerProfileModal" class="profile-modal-overlay" style="display: none;">
     <div class="profile-modal-content">
         <button type="button" class="profile-modal-close" onclick="toggleProfileModal()">×</button>
         
-        <h2 class="profile-modal-title">👤 <?= htmlspecialchars($username) ?></h2>
+        <h2 class="profile-modal-title">👤 <?= htmlspecialchars($profile_data['user_name'] ?? $username) ?></h2>
         
         <div class="profile-header-info">
-            <p>📧 <?= htmlspecialchars($profile_data['email'] ?? $_SESSION['email'] ?? 'N/A') ?></p>
+            <p>📧 <?= htmlspecialchars($profile_data['email'] ?? 'N/A') ?></p>
             <p>🔑 Farmer</p>
         </div>
         

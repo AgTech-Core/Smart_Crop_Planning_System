@@ -9,11 +9,11 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $user_id = $_SESSION['user_id'];
-$name    = $_SESSION['name'] ?? 'User';
+$name = $_SESSION['name'] ?? 'User';
 
-// Fetch farmer's current crops
+// Fetch farmer's current crops from the 'users' table
 $farmer_crops = [];
-$farmer_query = $conn->prepare("SELECT current_crops FROM farmer_profiles WHERE user_id = ?");
+$farmer_query = $conn->prepare("SELECT current_crops FROM users WHERE user_id = ?");
 if ($farmer_query) {
     $farmer_query->bind_param("i", $user_id);
     $farmer_query->execute();
@@ -24,37 +24,37 @@ if ($farmer_query) {
     $farmer_query->close();
 }
 
-// Fetch planting calendar from DB
-$calendar_query = "SELECT cr.crop_name, c.notes,
-                   (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'best')     as best_months,
-                   (SELECT GROUP_CONCAT(month_at) FROM calendar_months WHERE calendar_id = c.calendar_id AND month_type = 'possible') as possible_months
-                   FROM calendar c
-                   JOIN crops cr ON c.crop_id = cr.crop_id
-                   ORDER BY cr.crop_name";
+// Fetch planting calendar from updated DB structure
+$calendar_query = "SELECT 
+                    c.crop_id, 
+                    c.crop_name, 
+                    c.planting_notes as notes,
+                    (SELECT GROUP_CONCAT(month_at) FROM crop_planting_months WHERE crop_id = c.crop_id AND month_type = 'best') as best_months,
+                    (SELECT GROUP_CONCAT(month_at) FROM crop_planting_months WHERE crop_id = c.crop_id AND month_type = 'possible') as possible_months
+                   FROM crops c
+                   ORDER BY c.crop_name";
 $calendar_result = $conn->query($calendar_query);
 
 $crops = [];
 if ($calendar_result && $calendar_result->num_rows > 0) {
     while ($row = $calendar_result->fetch_assoc()) {
         $crops[] = [
-            'crop'     => $row['crop_name'],
-            'notes'    => $row['notes'],
-            'best'     => $row['best_months']     ? array_map('intval', explode(',', $row['best_months']))     : [],
+            'crop' => $row['crop_name'],
+            'notes' => $row['notes'],
+            'best' => $row['best_months'] ? array_map('intval', explode(',', $row['best_months'])) : [],
             'possible' => $row['possible_months'] ? array_map('intval', explode(',', $row['possible_months'])) : []
         ];
     }
-} else {
-    // Fallback data
-    $crops = [];
 }
 
-$months      = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-$full_months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-$current_month      = (int)date('n');
+$months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+$full_months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+$current_month = (int) date('n');
 $current_month_name = $full_months[$current_month - 1];
-$is_wet_season      = ($current_month >= 5 && $current_month <= 10);
+$is_wet_season = ($current_month >= 5 && $current_month <= 10);
 
-function matches_farmer_crop($crop_name, $farmer_crops) {
+function matches_farmer_crop($crop_name, $farmer_crops)
+{
     $crop_lower = strtolower(trim($crop_name));
     foreach ($farmer_crops as $fc) {
         if ($fc && (strpos($crop_lower, $fc) !== false || strpos($fc, $crop_lower) !== false))
@@ -64,17 +64,22 @@ function matches_farmer_crop($crop_name, $farmer_crops) {
 }
 
 // Farmer crops float to top
-usort($crops, function($a, $b) use ($farmer_crops) {
+usort($crops, function ($a, $b) use ($farmer_crops) {
     $am = matches_farmer_crop($a['crop'], $farmer_crops);
     $bm = matches_farmer_crop($b['crop'], $farmer_crops);
-    if ($am && !$bm) return -1;
-    if (!$am && $bm) return 1;
+    if ($am && !$bm)
+        return -1;
+    if (!$am && $bm)
+        return 1;
     return strcmp($a['crop'], $b['crop']);
 });
 
-function get_cell_status($crop, $month) {
-    if (in_array($month, $crop['best']))     return 'best';
-    if (in_array($month, $crop['possible'])) return 'possible';
+function get_cell_status($crop, $month)
+{
+    if (in_array($month, $crop['best']))
+        return 'best';
+    if (in_array($month, $crop['possible']))
+        return 'possible';
     return 'not';
 }
 
@@ -83,12 +88,14 @@ $top_pick = null;
 foreach ($crops as $c) {
     if (in_array($current_month, $c['best'])) {
         $top_pick = $c;
-        // Break early if it's one of the farmer's crops, otherwise keep looking
         if (matches_farmer_crop($c['crop'], $farmer_crops)) {
             break;
         }
     }
 }
+
+// Keep the rest of your HTML/UI code below this line...
+?>
 
 ?>
 <?php

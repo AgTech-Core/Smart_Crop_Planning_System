@@ -15,86 +15,109 @@ require_once '../includes/header.php';
 $success = '';
 $error   = '';
 
-// --- Handle Import ---
+// ─────────────────────────────────────────────
+// Known soil types and water sources
+// (used to render checkboxes — edit as needed)
+// ─────────────────────────────────────────────
+$known_soils  = ['clay', 'loamy', 'sandy', 'silt', 'peat', 'chalk'];
+$known_waters = ['rainfall', 'irrigation', 'well', 'river', 'drip'];
+
+// ─────────────────────────────────────────────
+// Helper: get checked soil/water values for a crop
+// ─────────────────────────────────────────────
+function getCropSoils($conn, $crop_id) {
+    $ids = [];
+    $res = mysqli_query($conn, "SELECT soil_type FROM crop_soil_requirements WHERE crop_id = " . intval($crop_id));
+    while ($row = mysqli_fetch_assoc($res)) $ids[] = strtolower($row['soil_type']);
+    return $ids;
+}
+function getCropWaters($conn, $crop_id) {
+    $ids = [];
+    $res = mysqli_query($conn, "SELECT water_source FROM crop_water_requirements WHERE crop_id = " . intval($crop_id));
+    while ($row = mysqli_fetch_assoc($res)) $ids[] = strtolower($row['water_source']);
+    return $ids;
+}
+
+// ─────────────────────────────────────────────
+// Helper: image path
+// ─────────────────────────────────────────────
+function crop_img_path($crop_name, $image) {
+    if (!empty($image)) return '../assets/images/' . htmlspecialchars($image);
+    $slug = strtolower(str_replace(' ', '_', $crop_name));
+    return '../assets/images/' . $slug . '.jpg';
+}
+
+// ─────────────────────────────────────────────
+// HANDLE: Import from Excel
+// ─────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'import') {
     require_once '../includes/excel_helper.php';
     if (isset($_FILES['excel_file']) && $_FILES['excel_file']['error'] === UPLOAD_ERR_OK) {
         $result = parseExcelFile($_FILES['excel_file']['tmp_name']);
         if ($result['success']) {
             $importedCount = 0;
-            $skippedCount = 0;
-            
+            $skippedCount  = 0;
+
             $existingCrops = [];
             $ex_res = mysqli_query($conn, "SELECT LOWER(crop_name) as cname FROM crops");
             while ($ex_row = mysqli_fetch_assoc($ex_res)) $existingCrops[] = $ex_row['cname'];
-            
-            $soilMap = [];
-            $s_res = mysqli_query($conn, "SELECT id, LOWER(type_name) as tname FROM soil_types");
-            if ($s_res) while ($s_row = mysqli_fetch_assoc($s_res)) $soilMap[$s_row['tname']] = $s_row['id'];
-            
-            $waterMap = [];
-            $w_res = mysqli_query($conn, "SELECT id, LOWER(source_name) as sname FROM water_sources");
-            if ($w_res) while ($w_row = mysqli_fetch_assoc($w_res)) $waterMap[$w_row['sname']] = $w_row['id'];
 
             mysqli_begin_transaction($conn);
             try {
-                $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, rain_tolerant) VALUES (?, ?, ?, ?, ?, ?)");
-                $soil_stmt = mysqli_prepare($conn, "INSERT INTO crop_soil_requirements (crop_id, soil_type_id) VALUES (?, ?)");
-                $water_stmt = mysqli_prepare($conn, "INSERT INTO crop_water_requirements (crop_id, water_source_id) VALUES (?, ?)");
+                $stmt = mysqli_prepare($conn,
+                    "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, rain_tolerant)
+                     VALUES (?, ?, ?, ?, ?, ?)"
+                );
 
                 foreach ($result['data'] as $row) {
-                    $name = trim($row[0] ?? '');
-                    $season = trim(strtolower($row[1] ?? ''));
-                    $minTemp = isset($row[2]) && $row[2] !== '' ? floatval($row[2]) : null;
-                    $maxTemp = isset($row[3]) && $row[3] !== '' ? floatval($row[3]) : null;
-                    $desc = trim($row[4] ?? '');
-                    $soil_input = trim($row[5] ?? '');
-                    $water_input = trim($row[6] ?? '');
-                    $rain_tol_input = isset($row[7]) ? intval($row[7]) : 0;
-                    
+                    $name          = trim($row[0] ?? '');
+                    $season        = trim(strtolower($row[1] ?? ''));
+                    $minTemp       = isset($row[2]) && $row[2] !== '' ? floatval($row[2]) : null;
+                    $maxTemp       = isset($row[3]) && $row[3] !== '' ? floatval($row[3]) : null;
+                    $desc          = trim($row[4] ?? '');
+                    $soil_input    = trim($row[5] ?? '');
+                    $water_input   = trim($row[6] ?? '');
+                    $rain_tol      = isset($row[7]) ? intval($row[7]) : 0;
+
                     if ($name && in_array($season, ['wet', 'dry', 'both'])) {
-                        $name_lower = strtolower($name);
-                        if (in_array($name_lower, $existingCrops)) {
+                        if (in_array(strtolower($name), $existingCrops)) {
                             $skippedCount++;
                             continue;
                         }
-                        
-                        mysqli_stmt_bind_param($stmt, 'sssddi', $name, $season, $desc, $minTemp, $maxTemp, $rain_tol_input);
+
+                        mysqli_stmt_bind_param($stmt, 'sssddi', $name, $season, $desc, $minTemp, $maxTemp, $rain_tol);
                         mysqli_stmt_execute($stmt);
-                        $new_crop_id = mysqli_insert_id($conn);
-                        
+                        $new_id = mysqli_insert_id($conn);
+
+                        // Soil — plain strings
                         if (!empty($soil_input)) {
-                            $soils = array_map('trim', explode(',', $soil_input));
-                            foreach ($soils as $s) {
-                                $s_key = strtolower($s);
-                                if (isset($soilMap[$s_key])) {
-                                    mysqli_stmt_bind_param($soil_stmt, 'ii', $new_crop_id, $soilMap[$s_key]);
-                                    mysqli_stmt_execute($soil_stmt);
-                                }
+                            foreach (array_map('trim', explode(',', $soil_input)) as $s) {
+                                if ($s === '') continue;
+                                $s_stmt = mysqli_prepare($conn, "INSERT IGNORE INTO crop_soil_requirements (crop_id, soil_type) VALUES (?, ?)");
+                                mysqli_stmt_bind_param($s_stmt, 'is', $new_id, $s);
+                                mysqli_stmt_execute($s_stmt);
+                                mysqli_stmt_close($s_stmt);
                             }
                         }
-                        
+
+                        // Water — plain strings
                         if (!empty($water_input)) {
-                            $waters = array_map('trim', explode(',', $water_input));
-                            foreach ($waters as $w) {
-                                $w_key = strtolower($w);
-                                if (isset($waterMap[$w_key])) {
-                                    mysqli_stmt_bind_param($water_stmt, 'ii', $new_crop_id, $waterMap[$w_key]);
-                                    mysqli_stmt_execute($water_stmt);
-                                }
+                            foreach (array_map('trim', explode(',', $water_input)) as $w) {
+                                if ($w === '') continue;
+                                $w_stmt = mysqli_prepare($conn, "INSERT IGNORE INTO crop_water_requirements (crop_id, water_source) VALUES (?, ?)");
+                                mysqli_stmt_bind_param($w_stmt, 'is', $new_id, $w);
+                                mysqli_stmt_execute($w_stmt);
+                                mysqli_stmt_close($w_stmt);
                             }
                         }
+
                         $importedCount++;
                     }
                 }
                 mysqli_stmt_close($stmt);
-                mysqli_stmt_close($soil_stmt);
-                mysqli_stmt_close($water_stmt);
                 mysqli_commit($conn);
-                $success = "Successfully imported $importedCount crops.";
-                if ($skippedCount > 0) {
-                    $success .= " Skipped $skippedCount existing crops.";
-                }
+                $success = "Successfully imported $importedCount crop(s).";
+                if ($skippedCount > 0) $success .= " Skipped $skippedCount existing crop(s).";
             } catch (Exception $e) {
                 mysqli_rollback($conn);
                 $error = "Failed to import crops: " . $e->getMessage();
@@ -107,44 +130,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --- Handle Add ---
+// ─────────────────────────────────────────────
+// HANDLE: Add Crop
+// ─────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
-    $name        = trim($_POST['crop_name']);
-    $season      = trim($_POST['season']);
-    $description = trim($_POST['description']);
-    $temp_min    = $_POST['ideal_temp_min'] !== '' ? floatval($_POST['ideal_temp_min']) : null;
-    $temp_max    = $_POST['ideal_temp_max'] !== '' ? floatval($_POST['ideal_temp_max']) : null;
+    $name          = trim($_POST['crop_name']);
+    $season        = trim($_POST['season']);
+    $description   = trim($_POST['description'] ?? '');
+    $planting_notes= trim($_POST['planting_notes'] ?? '');
+    $temp_min      = $_POST['ideal_temp_min'] !== '' ? floatval($_POST['ideal_temp_min']) : null;
+    $temp_max      = $_POST['ideal_temp_max'] !== '' ? floatval($_POST['ideal_temp_max']) : null;
+    $price_per_kg  = $_POST['price_per_kg'] !== '' ? floatval($_POST['price_per_kg']) : null;
 
     if ($name && $season) {
         mysqli_begin_transaction($conn);
         try {
             $image_name = null;
             if (isset($_FILES['crop_image']) && $_FILES['crop_image']['error'] === UPLOAD_ERR_OK) {
-                $ext = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
+                $ext        = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
                 $image_name = time() . '_' . str_replace(' ', '_', strtolower($name)) . '.' . $ext;
                 move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
             }
 
             $rain_tolerant = isset($_POST['rain_tolerant']) ? 1 : 0;
-            $stmt = mysqli_prepare($conn, "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, image, rain_tolerant) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, 'sssddsi', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant);
+
+            $stmt = mysqli_prepare($conn,
+                "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, image, rain_tolerant, price_per_kg, planting_notes)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            );
+            mysqli_stmt_bind_param($stmt, 'sssddsiis', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant, $price_per_kg, $planting_notes);
             mysqli_stmt_execute($stmt);
             $new_crop_id = mysqli_insert_id($conn);
             mysqli_stmt_close($stmt);
 
+            // Soil requirements — store as VARCHAR strings
             if (!empty($_POST['soil_reqs'])) {
-                foreach ($_POST['soil_reqs'] as $sid) {
-                    $js = mysqli_prepare($conn, "INSERT INTO crop_soil_requirements (crop_id, soil_type_id) VALUES (?, ?)");
-                    mysqli_stmt_bind_param($js, 'ii', $new_crop_id, $sid);
+                foreach ($_POST['soil_reqs'] as $soil_val) {
+                    $soil_val = trim($soil_val);
+                    if ($soil_val === '') continue;
+                    $js = mysqli_prepare($conn, "INSERT IGNORE INTO crop_soil_requirements (crop_id, soil_type) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($js, 'is', $new_crop_id, $soil_val);
                     mysqli_stmt_execute($js);
                     mysqli_stmt_close($js);
                 }
             }
 
+            // Water requirements — store as VARCHAR strings
             if (!empty($_POST['water_reqs'])) {
-                foreach ($_POST['water_reqs'] as $wid) {
-                    $jw = mysqli_prepare($conn, "INSERT INTO crop_water_requirements (crop_id, water_source_id) VALUES (?, ?)");
-                    mysqli_stmt_bind_param($jw, 'ii', $new_crop_id, $wid);
+                foreach ($_POST['water_reqs'] as $water_val) {
+                    $water_val = trim($water_val);
+                    if ($water_val === '') continue;
+                    $jw = mysqli_prepare($conn, "INSERT IGNORE INTO crop_water_requirements (crop_id, water_source) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($jw, 'is', $new_crop_id, $water_val);
                     mysqli_stmt_execute($jw);
                     mysqli_stmt_close($jw);
                 }
@@ -161,37 +198,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --- Handle Edit --- ✅ NEW
+// ─────────────────────────────────────────────
+// HANDLE: Edit Crop
+// ─────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit') {
-    $edit_id     = intval($_POST['crop_id']);
-    $name        = trim($_POST['crop_name']);
-    $season      = trim($_POST['season']);
-    $description = trim($_POST['description']);
-    $temp_min    = $_POST['ideal_temp_min'] !== '' ? floatval($_POST['ideal_temp_min']) : null;
-    $temp_max    = $_POST['ideal_temp_max'] !== '' ? floatval($_POST['ideal_temp_max']) : null;
+    $edit_id       = intval($_POST['crop_id']);
+    $name          = trim($_POST['crop_name']);
+    $season        = trim($_POST['season']);
+    $description   = trim($_POST['description'] ?? '');
+    $planting_notes= trim($_POST['planting_notes'] ?? '');
+    $temp_min      = $_POST['ideal_temp_min'] !== '' ? floatval($_POST['ideal_temp_min']) : null;
+    $temp_max      = $_POST['ideal_temp_max'] !== '' ? floatval($_POST['ideal_temp_max']) : null;
+    $price_per_kg  = $_POST['price_per_kg'] !== '' ? floatval($_POST['price_per_kg']) : null;
 
     if ($edit_id && $name && $season) {
         mysqli_begin_transaction($conn);
         try {
             $image_name = $_POST['existing_image'] ?? null;
             if (isset($_FILES['crop_image']) && $_FILES['crop_image']['error'] === UPLOAD_ERR_OK) {
-                $ext = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
+                $ext        = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
                 $image_name = time() . '_' . str_replace(' ', '_', strtolower($name)) . '.' . $ext;
                 move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
             }
 
             $rain_tolerant = isset($_POST['rain_tolerant']) ? 1 : 0;
-            $stmt = mysqli_prepare($conn, "UPDATE crops SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=?, image=?, rain_tolerant=? WHERE crop_id=?");
-            mysqli_stmt_bind_param($stmt, 'sssddsii', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant, $edit_id);
+
+            $stmt = mysqli_prepare($conn,
+                "UPDATE crops
+                 SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=?,
+                     image=?, rain_tolerant=?, price_per_kg=?, planting_notes=?
+                 WHERE crop_id=?"
+            );
+            mysqli_stmt_bind_param($stmt, 'sssddsiisi', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant, $price_per_kg, $planting_notes, $edit_id);
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
 
             // Replace soil requirements
             mysqli_query($conn, "DELETE FROM crop_soil_requirements WHERE crop_id = $edit_id");
             if (!empty($_POST['soil_reqs'])) {
-                foreach ($_POST['soil_reqs'] as $sid) {
-                    $js = mysqli_prepare($conn, "INSERT INTO crop_soil_requirements (crop_id, soil_type_id) VALUES (?, ?)");
-                    mysqli_stmt_bind_param($js, 'ii', $edit_id, $sid);
+                foreach ($_POST['soil_reqs'] as $soil_val) {
+                    $soil_val = trim($soil_val);
+                    if ($soil_val === '') continue;
+                    $js = mysqli_prepare($conn, "INSERT IGNORE INTO crop_soil_requirements (crop_id, soil_type) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($js, 'is', $edit_id, $soil_val);
                     mysqli_stmt_execute($js);
                     mysqli_stmt_close($js);
                 }
@@ -200,9 +249,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             // Replace water requirements
             mysqli_query($conn, "DELETE FROM crop_water_requirements WHERE crop_id = $edit_id");
             if (!empty($_POST['water_reqs'])) {
-                foreach ($_POST['water_reqs'] as $wid) {
-                    $jw = mysqli_prepare($conn, "INSERT INTO crop_water_requirements (crop_id, water_source_id) VALUES (?, ?)");
-                    mysqli_stmt_bind_param($jw, 'ii', $edit_id, $wid);
+                foreach ($_POST['water_reqs'] as $water_val) {
+                    $water_val = trim($water_val);
+                    if ($water_val === '') continue;
+                    $jw = mysqli_prepare($conn, "INSERT IGNORE INTO crop_water_requirements (crop_id, water_source) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($jw, 'is', $edit_id, $water_val);
                     mysqli_stmt_execute($jw);
                     mysqli_stmt_close($jw);
                 }
@@ -219,7 +270,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --- Handle Delete ---
+// ─────────────────────────────────────────────
+// HANDLE: Delete Crop
+// ─────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
     $id = intval($_POST['crop_id']);
     if ($id > 0) {
@@ -228,43 +281,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         if ($stmt->execute()) {
             $success = 'Crop deleted.';
         } else {
-            $error = 'Cannot delete this crop — it may be linked to prices or transactions.';
+            $error = 'Cannot delete this crop — it may be linked to history or other records.';
         }
         $stmt->close();
     }
 }
 
-// --- Prefill for Edit --- ✅ NEW
-$edit_crop = null;
-$edit_soil_ids = [];
-$edit_water_ids = [];
+// ─────────────────────────────────────────────
+// Prefill for Edit
+// ─────────────────────────────────────────────
+$edit_crop       = null;
+$edit_soil_vals  = [];
+$edit_water_vals = [];
 if (isset($_GET['edit_id'])) {
-    $eid = intval($_GET['edit_id']);
-    $e_res = mysqli_query($conn, "SELECT * FROM crops WHERE crop_id = $eid");
+    $eid    = intval($_GET['edit_id']);
+    $e_res  = mysqli_query($conn, "SELECT * FROM crops WHERE crop_id = $eid");
     if ($e_res) $edit_crop = mysqli_fetch_assoc($e_res);
 
-    $s_res = mysqli_query($conn, "SELECT soil_type_id FROM crop_soil_requirements WHERE crop_id = $eid");
-    while ($s_row = mysqli_fetch_assoc($s_res)) $edit_soil_ids[] = $s_row['soil_type_id'];
-
-    $w_res = mysqli_query($conn, "SELECT water_source_id FROM crop_water_requirements WHERE crop_id = $eid");
-    while ($w_row = mysqli_fetch_assoc($w_res)) $edit_water_ids[] = $w_row['water_source_id'];
+    $edit_soil_vals  = getCropSoils($conn, $eid);
+    $edit_water_vals = getCropWaters($conn, $eid);
 }
 
-// --- Fetch soil/water types for the form ---
-$all_soils = [];
-$res = mysqli_query($conn, "SELECT * FROM soil_types ORDER BY id ASC");
-while ($row = mysqli_fetch_assoc($res)) $all_soils[] = $row;
-
-$all_waters = [];
-$res = mysqli_query($conn, "SELECT * FROM water_sources ORDER BY id ASC");
-while ($row = mysqli_fetch_assoc($res)) $all_waters[] = $row;
-
-// --- Fetch Crops with requirements ---
+// ─────────────────────────────────────────────
+// Fetch all crops with requirements (for list)
+// ─────────────────────────────────────────────
 $crops_res = mysqli_query($conn, "
-    SELECT c.*, 
-    (SELECT GROUP_CONCAT(st.type_name SEPARATOR ', ') FROM crop_soil_requirements csr JOIN soil_types st ON csr.soil_type_id = st.id WHERE csr.crop_id = c.crop_id) as soil_reqs,
-    (SELECT GROUP_CONCAT(ws.source_name SEPARATOR ', ') FROM crop_water_requirements cwr JOIN water_sources ws ON cwr.water_source_id = ws.id WHERE cwr.crop_id = c.crop_id) as water_reqs
-    FROM crops c 
+    SELECT c.*,
+        (SELECT GROUP_CONCAT(soil_type ORDER BY soil_type SEPARATOR ', ')
+         FROM crop_soil_requirements WHERE crop_id = c.crop_id) AS soil_reqs,
+        (SELECT GROUP_CONCAT(water_source ORDER BY water_source SEPARATOR ', ')
+         FROM crop_water_requirements WHERE crop_id = c.crop_id) AS water_reqs
+    FROM crops c
     ORDER BY c.crop_name ASC
 ");
 $crops = [];
@@ -292,7 +339,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
 <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
     <div>
         <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Crops</h3>
-        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Season (wet/dry/both), Min Temp, Max Temp, Description</strong>.</p>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Season (wet/dry/both), Min Temp, Max Temp, Description, Soil (comma-sep), Water (comma-sep), Rain Tolerant (0/1)</strong>.</p>
     </div>
     <form method="POST" action="" enctype="multipart/form-data" style="display: flex; gap: 12px; align-items: center;">
         <input type="hidden" name="action" value="import">
@@ -356,6 +403,14 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                        value="<?= htmlspecialchars($edit_crop['ideal_temp_max'] ?? '') ?>"
                        style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none;">
             </div>
+
+            <div class="form-group">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Price per kg (₱)</label>
+                <input type="number" name="price_per_kg" step="0.01" placeholder="e.g. 45.00"
+                       value="<?= htmlspecialchars($edit_crop['price_per_kg'] ?? '') ?>"
+                       style="width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none;">
+            </div>
+
             <div class="form-group">
                 <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Crop Image</label>
                 <input type="file" name="crop_image" accept="image/*"
@@ -379,15 +434,21 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                       style="width: 100%; padding: 12px 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; resize: vertical;"><?= htmlspecialchars($edit_crop['description'] ?? '') ?></textarea>
         </div>
 
+        <div style="margin-top: 20px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Planting Notes</label>
+            <textarea name="planting_notes" rows="3" placeholder="Optional planting tips or reminders..."
+                      style="width: 100%; padding: 12px 16px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; resize: vertical;"><?= htmlspecialchars($edit_crop['planting_notes'] ?? '') ?></textarea>
+        </div>
+
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px;">
             <div>
                 <label style="display:block; margin-bottom:12px; font-weight:600; font-size: 13px; color: var(--text-muted);">Soil Requirements</label>
                 <div style="display:flex; flex-wrap:wrap; gap:12px; padding:16px; background:var(--bg-light); border-radius:12px; border:1px solid var(--border-color);">
-                    <?php foreach ($all_soils as $s): ?>
+                    <?php foreach ($known_soils as $s): ?>
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size: 14px; color: var(--text-main);">
-                            <input type="checkbox" name="soil_reqs[]" value="<?= $s['id'] ?>"
-                                <?= in_array($s['id'], $edit_soil_ids) ? 'checked' : '' ?>>
-                            <?= ucfirst($s['type_name']) ?>
+                            <input type="checkbox" name="soil_reqs[]" value="<?= htmlspecialchars($s) ?>"
+                                <?= in_array($s, $edit_soil_vals) ? 'checked' : '' ?>>
+                            <?= ucfirst($s) ?>
                         </label>
                     <?php endforeach; ?>
                 </div>
@@ -395,11 +456,11 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
             <div>
                 <label style="display:block; margin-bottom:12px; font-weight:600; font-size: 13px; color: var(--text-muted);">Water Source Requirements</label>
                 <div style="display:flex; flex-wrap:wrap; gap:12px; padding:16px; background:var(--bg-light); border-radius:12px; border:1px solid var(--border-color);">
-                    <?php foreach ($all_waters as $w): ?>
+                    <?php foreach ($known_waters as $w): ?>
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size: 14px; color: var(--text-main);">
-                            <input type="checkbox" name="water_reqs[]" value="<?= $w['id'] ?>"
-                                <?= in_array($w['id'], $edit_water_ids) ? 'checked' : '' ?>>
-                            <?= ucfirst($w['source_name']) ?>
+                            <input type="checkbox" name="water_reqs[]" value="<?= htmlspecialchars($w) ?>"
+                                <?= in_array($w, $edit_water_vals) ? 'checked' : '' ?>>
+                            <?= ucfirst($w) ?>
                         </label>
                     <?php endforeach; ?>
                 </div>
@@ -430,6 +491,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Season</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Temp Range</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Rain Tolerant</th>
+                <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Price / kg</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase;">Requirements</th>
                 <th style="padding: 16px 8px; color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; text-align: center;">Actions</th>
             </tr>
@@ -466,6 +528,9 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                         <?= $c['rain_tolerant'] ? 'YES' : 'NO' ?>
                     </span>
                 </td>
+                <td style="padding: 20px 8px; font-size: 14px;">
+                    <?= $c['price_per_kg'] !== null ? '₱' . number_format($c['price_per_kg'], 2) : '—' ?>
+                </td>
                 <td style="padding: 20px 8px;">
                     <div style="font-size: 12px; line-height: 1.5;">
                         <span style="color: var(--text-muted);">Soil:</span> <?= htmlspecialchars($c['soil_reqs'] ?? 'None') ?><br>
@@ -473,12 +538,10 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                     </div>
                 </td>
                 <td style="padding: 20px 8px; text-align: center;">
-                    <!-- Edit Button ✅ NEW -->
                     <a href="?edit_id=<?= $c['crop_id'] ?>"
                        style="display:inline-block; margin-right:6px; padding: 6px 12px; background: #e8f5e9; border: 1.5px solid #c8e6c9; color: #2e7d32; border-radius: 8px; font-size: 12px; font-weight: 600; text-decoration:none;">
                         Edit
                     </a>
-                    <!-- Delete Button -->
                     <form method="POST" action="" style="display:inline" onsubmit="return confirm('Delete this crop?')">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="crop_id" value="<?= $c['crop_id'] ?>">

@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Apr 04, 2026 at 01:13 PM
+-- Generation Time: Apr 29, 2026 at 09:28 AM
 -- Server version: 10.4.32-MariaDB
--- PHP Version: 8.0.30
+-- PHP Version: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -24,16 +24,24 @@ SET time_zone = "+00:00";
 -- --------------------------------------------------------
 
 --
--- Table structure for table `calendar`
+-- Table structure for table `admins`
 --
 
-CREATE TABLE `calendar` (
-  `calendar_id` int(11) NOT NULL,
-  `crop_id` int(11) NOT NULL,
-  `best_month_start` tinyint(4) DEFAULT NULL COMMENT '1=January, 12=December',
-  `best_month_end` tinyint(4) DEFAULT NULL COMMENT '1=January, 12=December',
-  `notes` text DEFAULT NULL
+CREATE TABLE `admins` (
+  `admin_id` int(11) NOT NULL,
+  `admin_name` varchar(100) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `reset_code` varchar(6) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `admins`
+--
+
+INSERT INTO `admins` (`admin_id`, `admin_name`, `email`, `password`, `created_at`, `reset_code`) VALUES
+(1, 'admin1', 'admin1@email.com', '$2y$10$s1Z4tG0ldAZom4NmiiTsfO4AcZwQnD/LbE/hxkTI/z6j/.7JqNKIq', '2026-04-23 16:00:00', '');
 
 -- --------------------------------------------------------
 
@@ -47,58 +55,64 @@ CREATE TABLE `crops` (
   `season` enum('wet','dry','both') NOT NULL,
   `description` text DEFAULT NULL,
   `ideal_temp_min` decimal(4,1) DEFAULT NULL,
-  `ideal_temp_max` decimal(4,1) DEFAULT NULL
+  `ideal_temp_max` decimal(4,1) DEFAULT NULL,
+  `rain_tolerant` tinyint(1) NOT NULL DEFAULT 0,
+  `image` varchar(255) DEFAULT NULL,
+  `price_per_kg` decimal(8,2) DEFAULT NULL,
+  `price_updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `planting_notes` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `farmer_profiles`
+-- Table structure for table `crop_history`
 --
 
-CREATE TABLE `farmer_profiles` (
-  `profile_id` int(11) NOT NULL,
-  `user_id` int(11) NOT NULL,
-  `location` varchar(100) DEFAULT NULL,
-  `land_area_hectares` decimal(5,2) DEFAULT NULL,
-  `soil_type` enum('clay','sandy','loam','silt','mixed') DEFAULT NULL,
-  `water_source` enum('rain','irrigation','both') DEFAULT NULL,
-  `current_crops` text DEFAULT NULL COMMENT 'Crops currently being planted',
-  `past_crops` text DEFAULT NULL COMMENT 'Crops planted in previous seasons',
-  `failed_crops` text DEFAULT NULL COMMENT 'Crops that did not do well',
-  `budget_range` enum('low','medium','high') DEFAULT NULL,
-  `farming_experience_years` int(11) DEFAULT NULL,
-  `priority` enum('maximize_profit','minimize_risk','both') DEFAULT NULL,
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `prices`
---
-
-CREATE TABLE `prices` (
-  `price_id` int(11) NOT NULL,
+CREATE TABLE `crop_history` (
+  `history_id` int(11) NOT NULL,
+  `farmer_id` int(11) NOT NULL,
+  `date_generated` timestamp NOT NULL DEFAULT current_timestamp(),
   `crop_id` int(11) NOT NULL,
-  `price_per_kg` decimal(8,2) NOT NULL,
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `match_soil` varchar(50) DEFAULT NULL,
+  `match_water` varchar(50) DEFAULT NULL,
+  `match_weather` enum('Clear sky','Sunny','Partly cloudy','Foggy','Drizzle','Rain','Snow','Rain showers','Thunderstorm','Unknown') DEFAULT NULL,
+  `match_season` varchar(10) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `transactions`
+-- Table structure for table `crop_planting_months`
 --
 
-CREATE TABLE `transactions` (
-  `transaction_id` int(11) NOT NULL,
-  `user_id` int(11) NOT NULL,
+CREATE TABLE `crop_planting_months` (
+  `id` int(11) NOT NULL,
   `crop_id` int(11) NOT NULL,
-  `action` enum('planned','planted','harvested') DEFAULT 'planned',
-  `quantity_kg` decimal(8,2) DEFAULT NULL,
-  `notes` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `month_at` tinyint(2) NOT NULL COMMENT '1=Jan to 12=Dec',
+  `month_type` enum('best','possible') NOT NULL DEFAULT 'best'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `crop_soil_requirements`
+--
+
+CREATE TABLE `crop_soil_requirements` (
+  `crop_id` int(11) NOT NULL,
+  `soil_type` varchar(50) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `crop_water_requirements`
+--
+
+CREATE TABLE `crop_water_requirements` (
+  `crop_id` int(11) NOT NULL,
+  `water_source` varchar(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -112,20 +126,38 @@ CREATE TABLE `users` (
   `user_name` varchar(100) NOT NULL,
   `email` varchar(255) NOT NULL,
   `password` varchar(255) NOT NULL,
-  `role` enum('farmer','admin') DEFAULT 'farmer',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `reset_code` varchar(6) DEFAULT NULL,
+  `location` varchar(100) DEFAULT NULL,
+  `land_area_hectares` decimal(5,2) DEFAULT NULL,
+  `soil_type` varchar(50) DEFAULT NULL,
+  `water_source` varchar(50) DEFAULT NULL,
+  `current_crops` varchar(100) DEFAULT NULL,
+  `past_crops` varchar(100) DEFAULT NULL,
+  `failed_crops` varchar(100) DEFAULT NULL,
+  `budget_range` enum('low','medium','high') DEFAULT NULL,
+  `farming_experience_years` int(11) DEFAULT NULL,
+  `priority` enum('maximize_profit','minimize_risk','both') DEFAULT NULL,
+  `profile_updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `users`
+--
+
+INSERT INTO `users` (`user_id`, `user_name`, `email`, `password`, `created_at`, `reset_code`, `location`, `land_area_hectares`, `soil_type`, `water_source`, `current_crops`, `past_crops`, `failed_crops`, `budget_range`, `farming_experience_years`, `priority`, `profile_updated_at`) VALUES
+(1, 'Christian', 'christianglanz1234@gmail.com', '$2y$10$i73D4N7Gsm5XnWnxbuv21efpYv1YKB23QBmKBHdGhCFIbtnrJmpfO', '2026-04-28 10:09:57', NULL, 'Impasugong', 1.20, 'loamy', 'irrigation', 'Yellow corn', 'Yellow corn', 'Squash', 'medium', 10, 'both', '2026-04-28 12:03:50');
 
 --
 -- Indexes for dumped tables
 --
 
 --
--- Indexes for table `calendar`
+-- Indexes for table `admins`
 --
-ALTER TABLE `calendar`
-  ADD PRIMARY KEY (`calendar_id`),
-  ADD KEY `crop_id` (`crop_id`);
+ALTER TABLE `admins`
+  ADD PRIMARY KEY (`admin_id`),
+  ADD UNIQUE KEY `email` (`email`);
 
 --
 -- Indexes for table `crops`
@@ -134,26 +166,31 @@ ALTER TABLE `crops`
   ADD PRIMARY KEY (`crop_id`);
 
 --
--- Indexes for table `farmer_profiles`
+-- Indexes for table `crop_history`
 --
-ALTER TABLE `farmer_profiles`
-  ADD PRIMARY KEY (`profile_id`),
-  ADD UNIQUE KEY `user_id` (`user_id`);
-
---
--- Indexes for table `prices`
---
-ALTER TABLE `prices`
-  ADD PRIMARY KEY (`price_id`),
+ALTER TABLE `crop_history`
+  ADD PRIMARY KEY (`history_id`),
+  ADD KEY `farmer_id` (`farmer_id`),
   ADD KEY `crop_id` (`crop_id`);
 
 --
--- Indexes for table `transactions`
+-- Indexes for table `crop_planting_months`
 --
-ALTER TABLE `transactions`
-  ADD PRIMARY KEY (`transaction_id`),
-  ADD KEY `user_id` (`user_id`),
+ALTER TABLE `crop_planting_months`
+  ADD PRIMARY KEY (`id`),
   ADD KEY `crop_id` (`crop_id`);
+
+--
+-- Indexes for table `crop_soil_requirements`
+--
+ALTER TABLE `crop_soil_requirements`
+  ADD PRIMARY KEY (`crop_id`,`soil_type`);
+
+--
+-- Indexes for table `crop_water_requirements`
+--
+ALTER TABLE `crop_water_requirements`
+  ADD PRIMARY KEY (`crop_id`,`water_source`);
 
 --
 -- Indexes for table `users`
@@ -167,69 +204,63 @@ ALTER TABLE `users`
 --
 
 --
--- AUTO_INCREMENT for table `calendar`
+-- AUTO_INCREMENT for table `admins`
 --
-ALTER TABLE `calendar`
-  MODIFY `calendar_id` int(11) NOT NULL AUTO_INCREMENT;
+ALTER TABLE `admins`
+  MODIFY `admin_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `crops`
 --
 ALTER TABLE `crops`
-  MODIFY `crop_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `crop_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
 
 --
--- AUTO_INCREMENT for table `farmer_profiles`
+-- AUTO_INCREMENT for table `crop_history`
 --
-ALTER TABLE `farmer_profiles`
-  MODIFY `profile_id` int(11) NOT NULL AUTO_INCREMENT;
+ALTER TABLE `crop_history`
+  MODIFY `history_id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `prices`
+-- AUTO_INCREMENT for table `crop_planting_months`
 --
-ALTER TABLE `prices`
-  MODIFY `price_id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `transactions`
---
-ALTER TABLE `transactions`
-  MODIFY `transaction_id` int(11) NOT NULL AUTO_INCREMENT;
+ALTER TABLE `crop_planting_months`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- Constraints for dumped tables
 --
 
 --
--- Constraints for table `calendar`
+-- Constraints for table `crop_history`
 --
-ALTER TABLE `calendar`
-  ADD CONSTRAINT `calendar_ibfk_1` FOREIGN KEY (`crop_id`) REFERENCES `crops` (`crop_id`);
+ALTER TABLE `crop_history`
+  ADD CONSTRAINT `ch_crop_fk` FOREIGN KEY (`crop_id`) REFERENCES `crops` (`crop_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `ch_farmer_fk` FOREIGN KEY (`farmer_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `farmer_profiles`
+-- Constraints for table `crop_planting_months`
 --
-ALTER TABLE `farmer_profiles`
-  ADD CONSTRAINT `farmer_profiles_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`);
+ALTER TABLE `crop_planting_months`
+  ADD CONSTRAINT `cpm_crop_fk` FOREIGN KEY (`crop_id`) REFERENCES `crops` (`crop_id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `prices`
+-- Constraints for table `crop_soil_requirements`
 --
-ALTER TABLE `prices`
-  ADD CONSTRAINT `prices_ibfk_1` FOREIGN KEY (`crop_id`) REFERENCES `crops` (`crop_id`);
+ALTER TABLE `crop_soil_requirements`
+  ADD CONSTRAINT `csr_crop_fk` FOREIGN KEY (`crop_id`) REFERENCES `crops` (`crop_id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `transactions`
+-- Constraints for table `crop_water_requirements`
 --
-ALTER TABLE `transactions`
-  ADD CONSTRAINT `transactions_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`),
-  ADD CONSTRAINT `transactions_ibfk_2` FOREIGN KEY (`crop_id`) REFERENCES `crops` (`crop_id`);
+ALTER TABLE `crop_water_requirements`
+  ADD CONSTRAINT `cwr_crop_fk` FOREIGN KEY (`crop_id`) REFERENCES `crops` (`crop_id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

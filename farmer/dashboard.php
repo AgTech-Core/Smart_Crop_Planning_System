@@ -1,12 +1,9 @@
 <?php
 // farmer/dashboard.php
 $page_title = 'Farmer Dashboard';
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
 session_start();
 include '../includes/db_connect.php';
 
-// Farmer Auth Guard — only farmer session (user_id) allowed here
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../loginForm/login.php");
     exit();
@@ -15,82 +12,33 @@ if (!isset($_SESSION['user_id'])) {
 $user_id = $_SESSION['user_id'];
 $name = $_SESSION['name'] ?? 'User';
 
-// Fetch full user profile with soil and water names for summary card and weather API
+// --- DATABASE REFACTOR: Unified Profile Query ---
 $profile = null;
-$current_user_location = "";
+$q = "SELECT fp.*, st.type_name as soil_name, ws.source_name as water_name 
+      FROM farmer_profiles fp
+      LEFT JOIN soil_types st ON fp.soil_type_id = st.id
+      LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
+      WHERE fp.user_id = ?";
 
-// Check what columns exist in farmer_profiles
-$columns_query = "SHOW COLUMNS FROM farmer_profiles";
-$columns_result = $conn->query($columns_query);
-$existing_columns = [];
-if ($columns_result) {
-    while ($col = $columns_result->fetch_assoc()) {
-        $existing_columns[] = $col['Field'];
-    }
+$stmt = $conn->prepare($q);
+if ($stmt) {
+    $stmt->bind_param("i", $user_id);
+    $stmt->execute();
+    $profile = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
 }
 
-// Build query based on existing columns
-$q = "SELECT fp.* FROM farmer_profiles fp WHERE fp.user_id = ?";
-$soil_check = $conn->query("SHOW TABLES LIKE 'soil_types'");
-$water_check = $conn->query("SHOW TABLES LIKE 'water_sources'");
-
-$has_soil_join = ($soil_check && $soil_check->num_rows > 0 && in_array('soil_type_id', $existing_columns));
-$has_water_join = ($water_check && $water_check->num_rows > 0 && in_array('water_source_id', $existing_columns));
-
-if ($has_soil_join && $has_water_join) {
-    $q = "SELECT fp.*, st.type_name as soil_name, ws.source_name as water_name 
-          FROM farmer_profiles fp
-          LEFT JOIN soil_types st ON fp.soil_type_id = st.id
-          LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
-          WHERE fp.user_id = ?";
-} elseif ($has_soil_join) {
-    $q = "SELECT fp.*, st.type_name as soil_name 
-          FROM farmer_profiles fp
-          LEFT JOIN soil_types st ON fp.soil_type_id = st.id
-          WHERE fp.user_id = ?";
-} elseif ($has_water_join) {
-    $q = "SELECT fp.*, ws.source_name as water_name 
-          FROM farmer_profiles fp
-          LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
-          WHERE fp.user_id = ?";
-}
-
-$loc_stmt = $conn->prepare($q);
-if ($loc_stmt) {
-    $loc_stmt->bind_param("i", $user_id);
-    $loc_stmt->execute();
-    $loc_res = $loc_stmt->get_result();
-    if ($profile = $loc_res->fetch_assoc()) {
-        $current_user_location = $profile['location'] ?? "";
-    }
-    $loc_stmt->close();
-}
-
-// Include weather API
+// Include APIs and Logic
 include '../api/get_weather.php';
 include '../includes/recommendation_logic.php';
 
-// Weather variables
-$temperature = $data['current']['temperature_2m'] ?? '32';
-$weather_condition = getWeatherCondition($data['current']['weathercode'] ?? 0);
-$humidity = $data['current']['relative_humidity_2m'] ?? '72';
-$wind_speed = $data['current']['wind_speed_10m'] ?? ($data['current']['windspeed_10m'] ?? '15');
+// Weather variables (with fallbacks)
+$temperature = $data['current']['temperature_2m'] ?? '--';
+$weather_condition = isset($data['current']['weathercode']) ? getWeatherCondition($data['current']['weathercode']) : 'Unknown';
+$humidity = $data['current']['relative_humidity_2m'] ?? '--';
+$wind_speed = $data['current']['wind_speed_10m'] ?? ($data['current']['windspeed_10m'] ?? '--');
 
-// Forecast data
-$forecast_data = [];
-if (isset($data['daily']) && isset($data['daily']['weathercode'])) {
-    $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-    for ($i = 0; $i < 5 && $i < count($data['daily']['weathercode']); $i++) {
-        $forecast_data[] = [
-            'day' => $days[$i],
-            'condition' => getWeatherCondition($data['daily']['weathercode'][$i]),
-            'max' => $data['daily']['temperature_2m_max'][$i] ?? 'N/A',
-            'min' => $data['daily']['temperature_2m_min'][$i] ?? 'N/A'
-        ];
-    }
-}
-
-// Recommendations
+// Recommendations Logic
 $rec_data = null;
 if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_source_id'])) {
     if (isset($data['current']['weathercode'])) {
@@ -98,7 +46,7 @@ if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_sourc
     }
 }
 
-require_once '../includes/header.php'; 
+require_once '../includes/header.php';
 ?>
 
 <div class="card shadow-md bg-white animate-up" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; background: linear-gradient(135deg, #1a2e1a 0%, #2d5a2d 100%); color: #fff;">

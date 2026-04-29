@@ -14,11 +14,9 @@ $name = $_SESSION['name'] ?? 'User';
 
 // --- DATABASE REFACTOR: Unified Profile Query ---
 $profile = null;
-$q = "SELECT fp.*, st.type_name as soil_name, ws.source_name as water_name 
-      FROM farmer_profiles fp
-      LEFT JOIN soil_types st ON fp.soil_type_id = st.id
-      LEFT JOIN water_sources ws ON fp.water_source_id = ws.id
-      WHERE fp.user_id = ?";
+$q = "SELECT *, soil_type as soil_name, water_source as water_name 
+      FROM users 
+      WHERE user_id = ?";
 
 $stmt = $conn->prepare($q);
 if ($stmt) {
@@ -38,11 +36,28 @@ $weather_condition = isset($data['current']['weathercode']) ? getWeatherConditio
 $humidity = $data['current']['relative_humidity_2m'] ?? '--';
 $wind_speed = $data['current']['wind_speed_10m'] ?? ($data['current']['windspeed_10m'] ?? '--');
 
+// ---- 5-Day Forecast Data (safe) ----
+$forecast_data = [];
+
+if (isset($data) && is_array($data) && isset($data['daily']) && isset($data['daily']['weathercode']) && is_array($data['daily']['weathercode'])) {
+    $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    $forecast_count = count($data['daily']['weathercode']);
+    for ($i = 0; $i < 5 && $i < $forecast_count; $i++) {
+        $forecast_data[] = [
+            'day' => $days[$i],
+            'condition' => getWeatherCondition($data['daily']['weathercode'][$i]),
+            'max' => $data['daily']['temperature_2m_max'][$i] ?? 'N/A',
+            'min' => $data['daily']['temperature_2m_min'][$i] ?? 'N/A'
+        ];
+    }
+}
+// If still empty (offline / API error), we leave as empty array; will show fallback message in HTML
+
 // Recommendations Logic
 $rec_data = null;
-if ($profile && !empty($profile['soil_type_id']) && !empty($profile['water_source_id'])) {
+if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])) {
     if (isset($data['current']['weathercode'])) {
-        $rec_data = get_recommendation($profile['soil_type_id'], $profile['water_source_id'], $data['current']['weathercode']);
+        $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $data['current']['weathercode']);
     }
 }
 
@@ -127,14 +142,20 @@ require_once '../includes/header.php';
         <div class="card shadow-md bg-white" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color);">
             <h3 style="font-size: 18px; font-weight: 700; color: var(--primary-color); margin-bottom: 20px;">📅 5-Day Outlook</h3>
             <div style="display: flex; flex-direction: column; gap: 12px;">
-                <?php foreach ($forecast_data as $day): ?>
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-light); border-radius: 10px;">
-                        <span style="font-weight: 600; width: 60px;"><?= $day['day'] ?></span>
-                        <span style="flex: 1; text-align: center; color: var(--text-muted);"><?= $day['condition'] ?></span>
-                        <span style="font-weight: 700; color: var(--primary-color);"><?= $day['max'] ?>° / <?= $day['min'] ?>°</span>
-                    </div>
-                <?php endforeach; ?>
+    <?php if (!empty($forecast_data)): ?>
+        <?php foreach ($forecast_data as $day): ?>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-light); border-radius: 10px;">
+                <span style="font-weight: 600; width: 60px;"><?= htmlspecialchars($day['day']) ?></span>
+                <span style="flex: 1; text-align: center; color: var(--text-muted);"><?= htmlspecialchars($day['condition']) ?></span>
+                <span style="font-weight: 700; color: var(--primary-color);"><?= htmlspecialchars($day['max']) ?>° / <?= htmlspecialchars($day['min']) ?>°</span>
             </div>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <div style="text-align: center; padding: 20px; color: var(--text-muted);">
+            🌐 Weather forecast unavailable. Please check your internet connection.
+        </div>
+    <?php endif; ?>
+</div>
         </div>
 
     </div>

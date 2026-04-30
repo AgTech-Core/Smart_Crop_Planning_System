@@ -3,6 +3,9 @@
 session_start();
 $page_title = 'Recommendations';
 include "../includes/db_connect.php";
+// Ensure these are defined
+$soil = $soil ?? 'Not set';
+$water = $water ?? 'Not set';
 require_once '../includes/header.php';
 
 // Farmer Auth Guard — only farmer session (user_id) allowed here

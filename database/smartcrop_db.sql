@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Apr 29, 2026 at 09:28 AM
+-- Generation Time: Apr 30, 2026 at 02:21 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -35,13 +35,6 @@ CREATE TABLE `admins` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `reset_code` varchar(6) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `admins`
---
-
-INSERT INTO `admins` (`admin_id`, `admin_name`, `email`, `password`, `created_at`, `reset_code`) VALUES
-(1, 'admin1', 'admin1@email.com', '$2y$10$s1Z4tG0ldAZom4NmiiTsfO4AcZwQnD/LbE/hxkTI/z6j/.7JqNKIq', '2026-04-23 16:00:00', '');
 
 -- --------------------------------------------------------
 
@@ -89,7 +82,7 @@ CREATE TABLE `crop_history` (
 CREATE TABLE `crop_planting_months` (
   `id` int(11) NOT NULL,
   `crop_id` int(11) NOT NULL,
-  `month_at` tinyint(2) NOT NULL COMMENT '1=Jan to 12=Dec',
+  `month_at` tinyint(2) NOT NULL,
   `month_type` enum('best','possible') NOT NULL DEFAULT 'best'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -118,6 +111,29 @@ CREATE TABLE `crop_water_requirements` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `soil_types`
+--
+
+CREATE TABLE `soil_types` (
+  `id` int(11) NOT NULL,
+  `type_name` varchar(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `soil_types`
+--
+
+INSERT INTO `soil_types` (`id`, `type_name`) VALUES
+(6, 'chalky'),
+(1, 'clay'),
+(3, 'loamy'),
+(5, 'peaty'),
+(2, 'sandy'),
+(4, 'silty');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users`
 --
 
@@ -141,12 +157,28 @@ CREATE TABLE `users` (
   `profile_updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+
 --
--- Dumping data for table `users`
+-- Table structure for table `water_sources`
 --
 
-INSERT INTO `users` (`user_id`, `user_name`, `email`, `password`, `created_at`, `reset_code`, `location`, `land_area_hectares`, `soil_type`, `water_source`, `current_crops`, `past_crops`, `failed_crops`, `budget_range`, `farming_experience_years`, `priority`, `profile_updated_at`) VALUES
-(1, 'Christian', 'christianglanz1234@gmail.com', '$2y$10$i73D4N7Gsm5XnWnxbuv21efpYv1YKB23QBmKBHdGhCFIbtnrJmpfO', '2026-04-28 10:09:57', NULL, 'Impasugong', 1.20, 'loamy', 'irrigation', 'Yellow corn', 'Yellow corn', 'Squash', 'medium', 10, 'both', '2026-04-28 12:03:50');
+CREATE TABLE `water_sources` (
+  `id` int(11) NOT NULL,
+  `source_name` varchar(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `water_sources`
+--
+
+INSERT INTO `water_sources` (`id`, `source_name`) VALUES
+(6, 'canal'),
+(1, 'irrigation'),
+(2, 'rainfed'),
+(5, 'reservoir'),
+(4, 'river'),
+(3, 'well');
 
 --
 -- Indexes for dumped tables
@@ -193,11 +225,25 @@ ALTER TABLE `crop_water_requirements`
   ADD PRIMARY KEY (`crop_id`,`water_source`);
 
 --
+-- Indexes for table `soil_types`
+--
+ALTER TABLE `soil_types`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `type_name` (`type_name`);
+
+--
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`user_id`),
   ADD UNIQUE KEY `email` (`email`);
+
+--
+-- Indexes for table `water_sources`
+--
+ALTER TABLE `water_sources`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `source_name` (`source_name`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -207,13 +253,13 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `admins`
 --
 ALTER TABLE `admins`
-  MODIFY `admin_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `admin_id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `crops`
 --
 ALTER TABLE `crops`
-  MODIFY `crop_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
+  MODIFY `crop_id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `crop_history`
@@ -228,10 +274,22 @@ ALTER TABLE `crop_planting_months`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `soil_types`
+--
+ALTER TABLE `soil_types`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `water_sources`
+--
+ALTER TABLE `water_sources`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- Constraints for dumped tables

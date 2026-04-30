@@ -23,7 +23,7 @@ if ($is_admin) {
     $panel_type = 'admin';
 } elseif ($is_farmer) {
     // Matches 'user_name' column in 'users' table
-    $username = $_SESSION['user_name'] ?? 'Farmer';
+    $username = $_SESSION['name'] ?? $_SESSION['user_name'] ?? 'Farmer';
     $panel_type = 'farmer';
 } else {
     $username = '';

@@ -3,11 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
-<<<<<<< HEAD
 -- Generation Time: Apr 30, 2026 at 02:21 AM
-=======
--- Generation Time: Apr 30, 2026 at 02:36 AM
->>>>>>> 06cdddbcea829992a73afeea45a4d4b5e5705376
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -167,18 +163,6 @@ CREATE TABLE `users` (
 -- Table structure for table `water_sources`
 --
 
-<<<<<<< HEAD
-=======
-INSERT INTO `users` (`user_id`, `user_name`, `email`, `password`, `created_at`, `reset_code`, `location`, `land_area_hectares`, `soil_type`, `water_source`, `current_crops`, `past_crops`, `failed_crops`, `budget_range`, `farming_experience_years`, `priority`, `profile_updated_at`) VALUES
-(1, 'Glanz', 'glanz@example.com', '$2y$10$4cN1Xy5VmSqCOrKunLYRLejmq0h03ZaFdIJ4C5yqH8Vr1s033965e', '2026-04-30 00:24:24', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-30 00:24:24');
-
--- --------------------------------------------------------
-
---
--- Table structure for table `water_sources`
---
-
->>>>>>> 06cdddbcea829992a73afeea45a4d4b5e5705376
 CREATE TABLE `water_sources` (
   `id` int(11) NOT NULL,
   `source_name` varchar(100) NOT NULL
@@ -300,12 +284,6 @@ ALTER TABLE `soil_types`
 --
 ALTER TABLE `users`
   MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `water_sources`
---
-ALTER TABLE `water_sources`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `water_sources`

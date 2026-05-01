@@ -130,7 +130,6 @@ $latest_price = $price_result ? mysqli_fetch_assoc($price_result) : null;
         </div>
 
     </div>
-
 </div>
 
 <?php require_once '../includes/footer.php'; ?>

@@ -156,8 +156,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             mysqli_begin_transaction($conn);
             try {
                 $stmt = mysqli_prepare($conn,
-                    "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, rain_tolerant)
-                     VALUES (?, ?, ?, ?, ?, ?)"
+                    "INSERT INTO crops (crop_name, season, description, ideal_temp_min, ideal_temp_max, rain_tolerant, price_per_kg, planting_notes)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
                 );
 
                 foreach ($result['data'] as $row) {
@@ -169,6 +169,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     $soil_input    = trim($row[5] ?? '');
                     $water_input   = trim($row[6] ?? '');
                     $rain_tol      = isset($row[7]) ? intval($row[7]) : 0;
+                    $price_per_kg  = isset($row[8]) && $row[8] !== '' ? floatval($row[8]) : null;
+                    $planting_notes= trim($row[9] ?? '');
 
                     if ($name && in_array($season, ['wet', 'dry', 'both'])) {
                         if (in_array(strtolower($name), $existingCrops)) {
@@ -176,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                             continue;
                         }
 
-                        mysqli_stmt_bind_param($stmt, 'sssddi', $name, $season, $desc, $minTemp, $maxTemp, $rain_tol);
+                        mysqli_stmt_bind_param($stmt, 'sssddids', $name, $season, $desc, $minTemp, $maxTemp, $rain_tol, $price_per_kg, $planting_notes);
                         mysqli_stmt_execute($stmt);
                         $new_id = mysqli_insert_id($conn);
 
@@ -360,7 +362,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
 <div class="card shadow-md bg-white card" style="border-radius: 16px; padding: 32px; border: 1px solid var(--border-color); margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
     <div>
         <h3 style="font-size: 20px; color: var(--primary-color); margin-bottom: 8px; font-weight: 700;">Import Crops</h3>
-        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Season (wet/dry/both), Min Temp, Max Temp, Description, Soil (comma-sep), Water (comma-sep), Rain Tolerant (0/1)</strong>.</p>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Upload an Excel file (.xlsx) with columns: <strong>Name, Season (wet/dry/both), Min Temp, Max Temp, Description, Soil (comma-sep), Water (comma-sep), Rain Tolerant (0/1), Price per kg, Planting Notes</strong>.</p>
     </div>
     <form method="POST" action="" enctype="multipart/form-data" style="display: flex; gap: 12px; align-items: center;">
         <input type="hidden" name="action" value="import">

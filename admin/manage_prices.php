@@ -294,7 +294,7 @@ while ($row = mysqli_fetch_assoc($crops_result))
                                 <input type="hidden" name="action" value="clear">
                                 <input type="hidden" name="crop_id" value="<?= $p['crop_id'] ?>">
                                 <button type="submit"
-                                    style="padding: 6px 12px; background: #fff; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                                    style="padding: 6px 12px; background: #5db85a; border: 1.5px solid #5db85a; color: #fff; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; animation: none !important; transition: none !important;">
                                     Clear
                                 </button>
                             </form>

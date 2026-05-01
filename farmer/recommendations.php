@@ -6,6 +6,7 @@ include "../includes/db_connect.php";
 // Ensure these are defined
 $soil = $soil ?? 'Not set';
 $water = $water ?? 'Not set';
+$active_page = 'recommendations';
 require_once '../includes/header.php';
 
 // Farmer Auth Guard — only farmer session (user_id) allowed here
@@ -28,8 +29,6 @@ if (!empty($rec['top_desc']))
 if (!empty($rec['top_notes']))
     $top_reason_text .= " " . $rec['top_notes'];
 $top_reason_text = trim($top_reason_text);
-
-$active_page = 'recommendations';
 ?>
 
 <h1 class="page-title">Crop Recommendations</h1>
@@ -65,12 +64,17 @@ $active_page = 'recommendations';
                     <span class="hero-label">
                         <?= (isset($rec['alert_level']) && $rec['alert_level'] === 'warning') ? 'Best crop for wet conditions' : 'Optimal variety for current conditions' ?>
                     </span>
-                    <h2 class="hero-crop"><?= htmlspecialchars($top ?? 'Not Available') ?></h2>
+                    <h2 class="hero-crop"><?= htmlspecialchars($rec['top'] !== 'none' ? $rec['top'] : 'No Recommendation') ?></h2>
                     <?php if (isset($rec['top']) && $rec['top'] !== 'none'): ?>
                         <p
                             style="margin-top: 12px; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,0.9); background: rgba(0,0,0,0.15); padding: 12px; border-radius: 8px;">
                             <strong>Why this is an Excellent match:</strong><br>
                             <?= htmlspecialchars($top_reason_text) ?>
+                        </p>
+                    <?php else: ?>
+                        <p style="margin-top: 12px; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,0.9); background: rgba(211, 47, 47, 0.2); padding: 12px; border-radius: 8px;">
+                            <strong>Status:</strong><br>
+                            <?= htmlspecialchars($rec['reason'] ?? 'Please complete your profile to get recommendations.') ?>
                         </p>
                     <?php endif; ?>
                     <div class="hero-stats" style="margin-top: 20px;">

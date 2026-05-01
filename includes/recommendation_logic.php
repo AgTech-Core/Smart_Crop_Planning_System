@@ -125,7 +125,7 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
                 "top" => "none", "top_id" => null, "alternatives" => [],
                 "season" => $season, "weather" => $weather_desc,
                 "alert_level" => "warning",
-                "reason" => "Heavy rain expected and no rain-tolerant crops match your profile this month."
+                "reason" => "Heavy rain expected. We only recommend rain-tolerant crops during this time, but none currently match your farm's profile."
             ];
         }
     }
@@ -187,7 +187,7 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
         "season"       => $season,
         "weather"      => $weather_desc,
         "alert_level"  => "normal",
-        "reason"       => "No crops match your profile for this month."
+        "reason"       => "No specific crops in our database match your soil, water, and seasonal profile for this month."
     ];
 }
 ?>

@@ -136,7 +136,7 @@ if (!$farmer) die('Farmer not found');
     <div class="section">
         <div class="section-title">Basic Information</div>
         <div class="info-grid">
-            <div class="info-item"><span class="info-label">Full Name</span><span class="info-value"><?= htmlspecialchars($farmer['user_name']) ?></span></div>
+            <div class="info-item"><span class="info-label">Farmer name</span><span class="info-value"><?= htmlspecialchars($farmer['user_name']) ?></span></div>
             <div class="info-item"><span class="info-label">Email</span><span class="info-value"><?= htmlspecialchars($farmer['email']) ?></span></div>
             <div class="info-item"><span class="info-label">Location</span><span class="info-value"><?= htmlspecialchars($farmer['location'] ?? 'Not set') ?></span></div>
             <div class="info-item"><span class="info-label">Land Area (ha)</span><span class="info-value"><?= $farmer['land_area_hectares'] ? number_format($farmer['land_area_hectares'], 1) : '—' ?></span></div>

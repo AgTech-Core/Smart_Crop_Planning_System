@@ -168,14 +168,15 @@ body {
 }
 
 .nav-item:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--sidebar-text-active);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    padding-left: 20px;
 }
 
 .nav-item.active {
     background: var(--accent-color);
     color: #ffffff;
-    box-shadow: var(--shadow-sm);
+    font-weight: 700;
 }
 
 .sidebar-footer {

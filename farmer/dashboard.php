@@ -1,6 +1,7 @@
 <?php
 // farmer/dashboard.php
 $page_title = 'Farmer Dashboard';
+$active_page = 'dashboard';
 session_start();
 include '../includes/db_connect.php';
 
@@ -27,6 +28,7 @@ if ($stmt) {
 }
 
 // Include APIs and Logic
+$current_user_location = $profile['location'] ?? '';
 include '../api/get_weather.php';
 include '../includes/recommendation_logic.php';
 
@@ -207,10 +209,10 @@ $banner_cfg = [
                     </div>
                 </div>
             <?php elseif ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])): ?>
-    <div style="text-align: center; padding: 32px; background: #f9f9f9; border-radius: 12px; border: 1px dashed #ccc;">
-        <p style="color: var(--text-muted); margin-bottom: 8px;">📊 Dataset not yet available.</p>
-        <p style="color: #888; font-size: 14px;">The administrator hasn't uploaded any crop data for your soil type yet.</p>
-    </div>
+                <div style="text-align: center; padding: 32px; background: #f9f9f9; border-radius: 12px; border: 1px dashed #ccc;">
+                    <p style="color: var(--text-muted); margin-bottom: 8px;">📊 <?= htmlspecialchars($rec_data['reason'] ?? 'Dataset not yet available.') ?></p>
+                    <p style="color: #888; font-size: 14px;">Try updating your profile or check back later.</p>
+                </div>
             <?php else: ?>
                 <div style="text-align: center; padding: 32px;">
                     <p style="color: var(--text-muted); margin-bottom: 16px;">Complete your farming profile to get personalized crop recommendations.</p>

@@ -2,6 +2,7 @@
 // admin/manage_prices.php
 session_start();
 $page_title = 'Market Prices';
+$active_page = 'prices';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---

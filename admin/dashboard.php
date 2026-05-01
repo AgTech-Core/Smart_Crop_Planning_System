@@ -2,6 +2,7 @@
 // admin/dashboard.php
 session_start();
 $page_title = 'Admin Dashboard';
+$active_page = 'dashboard';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---

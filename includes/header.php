@@ -130,11 +130,11 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
     <link
         href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="<?= $base ?>assets/css/style.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="<?= $base ?>assets/css/style.css?v=1.2">
     <?php if ($panel_type === 'admin'): ?>
-        <link rel="stylesheet" href="<?= $base ?>assets/css/admin.css?v=<?= time() ?>">
+        <link rel="stylesheet" href="<?= $base ?>assets/css/admin.css?v=1.2">
     <?php elseif ($panel_type === 'farmer'): ?>
-        <link rel="stylesheet" href="<?= $base ?>assets/css/farmer.css?v=<?= time() ?>">
+        <link rel="stylesheet" href="<?= $base ?>assets/css/farmer.css?v=1.2">
     <?php endif; ?>
 </head>
 
@@ -188,9 +188,6 @@ $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
                                 style="display:none; position:absolute; right:0; top:60px; background:white; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.15); padding:20px; min-width:260px; z-index:9999; border:1px solid #e0e0e0;">
                                 <p style="margin:0;">👤 <strong><?= htmlspecialchars($username) ?></strong></p>
                                 <p style="margin:4px 0 0 0; font-size:13px; color:#666;">Administrator Account</p>
-                                <hr style="margin:10px 0; border:0; border-top:1px solid #eee;">
-                                <a href="<?= $base ?>admin/logout.php"
-                                    style="color:#d32f2f; text-decoration:none; font-size:14px;">Logout</a>
                             </div>
                         <?php endif; ?>
                     </div>

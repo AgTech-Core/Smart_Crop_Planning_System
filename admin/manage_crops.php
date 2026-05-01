@@ -2,6 +2,7 @@
 // admin/manage_crops.php
 session_start();
 $page_title = 'Manage Crops';
+$active_page = 'crops';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---

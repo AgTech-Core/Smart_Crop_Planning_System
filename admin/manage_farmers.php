@@ -2,6 +2,7 @@
 // admin/manage_farmers.php
 session_start();
 $page_title = 'Registered Farmers';
+$active_page = 'farmers';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---
@@ -16,38 +17,28 @@ require_once '../includes/header.php';
 // Fetch farmers — all profile fields are in `users`
 // ─────────────────────────────────────────────
 $search = trim($_GET['search'] ?? '');
-
-$sql = "
-    SELECT
-        user_id,
-        user_name,
-        email,
-        created_at,
-        location,
-        land_area_hectares,
-        soil_type,
-        water_source,
-        current_crops,
-        past_crops,
-        failed_crops,
-        budget_range,
-        farming_experience_years,
-        priority,
-        profile_updated_at
-    FROM users
-    WHERE 1=1
-";
+$sql = "SELECT user_id, user_name, email, created_at, location,
+               land_area_hectares, soil_type, water_source,
+               current_crops, past_crops, failed_crops, budget_range,
+               farming_experience_years, priority, profile_updated_at
+        FROM users
+        WHERE 1=1";
 
 if ($search) {
-    $safe = mysqli_real_escape_string($conn, $search);
-    $sql .= " AND (email LIKE '%$safe%' OR location LIKE '%$safe%' OR user_name LIKE '%$safe%')";
+    $sql .= " AND (email LIKE ? OR location LIKE ? OR user_name LIKE ?)";
 }
-
 $sql .= " ORDER BY created_at DESC";
 
-$result = mysqli_query($conn, $sql);
+$stmt = $conn->prepare($sql);
+if ($search) {
+    $param = "%" . $search . "%";
+    $stmt->bind_param("sss", $param, $param, $param);
+}
+$stmt->execute();
+$result = $stmt->get_result();
+
 if (!$result)
-    die("SQL Error: " . mysqli_error($conn));
+    die("SQL Error: " . $conn->error);
 
 $farmers = [];
 while ($row = mysqli_fetch_assoc($result))

@@ -54,7 +54,6 @@ if (!empty($_SESSION['user_id']) && isset($conn) && $conn) {
         
         <div class="modal-actions">
             <a href="/Smart_Crop_Planning_System/farmer/profile.php" class="btn-primary edit-btn">✏️ Edit Profile</a>
-            <a href="/Smart_Crop_Planning_System/loginForm/logout.php" class="btn-secondary logout-btn">🚪 Logout</a>
         </div>
     </div>
 </div>

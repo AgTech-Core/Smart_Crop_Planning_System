@@ -2,6 +2,7 @@
 // admin/manage_calendar.php
 session_start();
 $page_title = 'Planting Calendar';
+$active_page = 'calendar';
 require_once '../includes/db_connect.php';
 
 // --- Admin Auth Guard ---

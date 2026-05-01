@@ -41,14 +41,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $mail = new PHPMailer(true);
             try {
                 $mail->isSMTP();
-                $mail->Host       = 'smtp.gmail.com';
+                $mail->Host       = SMTP_HOST;
                 $mail->SMTPAuth   = true;
-                $mail->Username   = 'christianglanz1234soso@gmail.com';
-                $mail->Password   = 'yrhyyghivgkbceeh';
+                $mail->Username   = SMTP_USER;
+                $mail->Password   = SMTP_PASS;
                 $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                $mail->Port       = 587;
+                $mail->Port       = SMTP_PORT;
 
-                $mail->setFrom('christianglanz1234@gmail.com', 'Smart Crop Planning System');
+                $mail->setFrom(SMTP_FROM, SMTP_FROM_NAME);
                 $mail->addAddress($email);
 
                 $mail->isHTML(true);

@@ -9,19 +9,25 @@ if (!isset($_SESSION['admin_id'])) {
 
 $search = trim($_GET['search'] ?? '');
 
-// Fetch farmers (same query as manage_farmers.php)
 $sql = "SELECT user_name, email, location, land_area_hectares,
                soil_type, water_source, current_crops, past_crops,
                failed_crops, budget_range, farming_experience_years,
                priority, DATE(created_at) as registered_date
         FROM users
         WHERE 1=1";
+
 if ($search) {
-    $safe = mysqli_real_escape_string($conn, $search);
-    $sql .= " AND (email LIKE '%$safe%' OR location LIKE '%$safe%' OR user_name LIKE '%$safe%')";
+    $sql .= " AND (email LIKE ? OR location LIKE ? OR user_name LIKE ?)";
 }
 $sql .= " ORDER BY created_at DESC";
-$result = mysqli_query($conn, $sql);
+
+$stmt = $conn->prepare($sql);
+if ($search) {
+    $param = "%" . $search . "%";
+    $stmt->bind_param("sss", $param, $param, $param);
+}
+$stmt->execute();
+$result = $stmt->get_result();
 
 $farmers = [];
 while ($row = mysqli_fetch_assoc($result)) {

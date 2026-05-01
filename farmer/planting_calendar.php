@@ -95,10 +95,6 @@ foreach ($crops as $c) {
 }
 
 // Keep the rest of your HTML/UI code below this line...
-?>
-
-?>
-<?php
 $active_page = 'planting_calendar';
 $page_title = 'Planting Calendar';
 require_once '../includes/header.php';

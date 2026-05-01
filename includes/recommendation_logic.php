@@ -27,7 +27,7 @@ function getAlertLevel($weathercode) {
     return 'normal';
 }
 
-function get_recommendation($user_soil, $user_water, $weathercode, $conn) {
+function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily_weathercode = null) {
 
     // Normalize to lowercase so 'Loam', 'loamy', 'LOAM' all match
     $user_soil  = strtolower(trim($user_soil));
@@ -35,7 +35,12 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn) {
 
     $season       = getSeason();
     $weather_desc = getWeatherCondition($weathercode);
-    $alert_level  = getAlertLevel($weathercode);
+    
+    // Stability fix: Use the daily forecast (worst case) to determine alert level 
+    // This prevents the recommendation from flipping if it's clear now but rain is expected today.
+    $check_code  = ($daily_weathercode !== null) ? (int)$daily_weathercode : (int)$weathercode;
+    $alert_level = getAlertLevel($check_code);
+    
     $month_now    = (int) date('n');
 
     // SAFETY CHECK

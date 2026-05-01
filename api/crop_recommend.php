@@ -57,7 +57,8 @@ if (!$profile || empty($profile['soil_type']) || empty($profile['water_source'])
     }
 
     // 5. Get recommendation
-    $rec = get_recommendation($soil, $water, $weathercode, $conn);
+    $weathercode_day = (int)($data['daily']['weathercode'][0] ?? $weathercode);
+    $rec = get_recommendation($soil, $water, $weathercode, $conn, $weathercode_day);
 
     // Ensure weather description is included
     if (empty($rec['weather']) && function_exists('getWeatherCondition')) {

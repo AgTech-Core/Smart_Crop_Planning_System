@@ -42,7 +42,8 @@ include '../api/get_weather.php'; // Defines $data, $weathercode, etc.
 $rec_data = null;
 if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])) {
     $weathercode_now = (int)($data['current']['weathercode'] ?? 0);
-    $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $weathercode_now, $conn);
+    $weathercode_day = (int)($data['daily']['weathercode'][0] ?? $weathercode_now);
+    $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $weathercode_now, $conn, $weathercode_day);
 }
 
 // 3. Prepare Alternatives (Top 3)

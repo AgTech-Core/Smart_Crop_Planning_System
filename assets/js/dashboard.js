@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
         card.style.opacity = '0';
         card.style.transform = 'translateY(20px)';
         card.style.transition = 'opacity 0.6s ease-out, transform 0.6s ease-out';
-        
+
         setTimeout(() => {
             card.style.opacity = '1';
             card.style.transform = 'translateY(0)';
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const elapsed = currentTime - startTime;
                 const progress = Math.min(elapsed / duration, 1);
                 const currentNum = (progress * number).toFixed(progress === 1 ? 1 : 0);
-                
+
                 // If it's a whole number, don't show .0
                 const displayNum = number % 1 === 0 ? Math.floor(currentNum) : currentNum;
                 stat.innerText = displayNum + suffix;
@@ -81,10 +81,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const welcomeHeader = document.querySelector('h1');
     if (welcomeHeader && welcomeHeader.innerText.includes('Mabuhay')) {
         const hour = new Date().getHours();
-        let greeting = 'Magandang Umaga';
-        if (hour >= 12 && hour < 18) greeting = 'Magandang Hapon';
-        if (hour >= 18) greeting = 'Magandang Gabi';
-        
+        let greeting = 'Magandang Umaga,';
+        if (hour >= 12 && hour < 18) greeting = 'Magandang Hapon,';
+        if (hour >= 18) greeting = 'Magandang Gabi,';
+
         const originalText = welcomeHeader.innerText;
         const namePart = originalText.split(',')[1] || '';
         welcomeHeader.innerText = `🌾 ${greeting}${namePart}`;

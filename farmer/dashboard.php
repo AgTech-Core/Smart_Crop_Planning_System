@@ -69,6 +69,87 @@ require_once '../includes/header.php';
     <p style="opacity: 0.9; font-size: 15px;">Stay updated with the latest weather and crop insights tailored for your farm.</p>
 </div>
 
+<?php
+// ── Weather Alert Banner ──────────────────────────────────────────
+$alert_level  = $rec_data['alert_level']  ?? 'normal';
+$alert_reason = $rec_data['reason']       ?? '';
+$alert_weather= $rec_data['weather']      ?? $weather_condition;
+
+$banner_cfg = [
+    'warning' => [
+        'icon'    => '⚠️',
+        'label'   => 'Weather Advisory',
+        'bg'      => 'linear-gradient(135deg, #fff8e1 0%, #fff3cd 100%)',
+        'border'  => '#f59e0b',
+        'color'   => '#7c5a00',
+        'badge_bg'=> '#f59e0b',
+    ],
+    'danger' => [
+        'icon'    => '🚨',
+        'label'   => 'Storm Warning',
+        'bg'      => 'linear-gradient(135deg, #fff0f0 0%, #ffe0e0 100%)',
+        'border'  => '#ef4444',
+        'color'   => '#7f1d1d',
+        'badge_bg'=> '#ef4444',
+    ],
+];
+?>
+
+<?php if (isset($banner_cfg[$alert_level])): ?>
+<?php $cfg = $banner_cfg[$alert_level]; ?>
+<div id="weatherAlertBanner"
+     style="
+        background: <?= $cfg['bg'] ?>;
+        border: 1.5px solid <?= $cfg['border'] ?>;
+        border-radius: 16px;
+        padding: 18px 24px;
+        margin-bottom: 28px;
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        animation: slideDown .5s cubic-bezier(.16,1,.3,1);
+     ">
+
+    <!-- Icon bubble -->
+    <div style="
+        font-size: 28px;
+        line-height: 1;
+        flex-shrink: 0;
+        background: <?= $cfg['badge_bg'] ?>;
+        border-radius: 12px;
+        width: 52px; height: 52px;
+        display: flex; align-items: center; justify-content: center;
+        ">
+        <?= $cfg['icon'] ?>
+    </div>
+
+    <!-- Text -->
+    <div style="flex: 1;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+            <span style="
+                font-size: 11px; font-weight: 700; letter-spacing: .8px;
+                text-transform: uppercase; color: <?= $cfg['color'] ?>;
+                background: <?= $cfg['border'] ?>22;
+                padding: 2px 8px; border-radius: 20px;
+                "><?= $cfg['label'] ?></span>
+            <span style="font-size: 13px; color: <?= $cfg['color'] ?>; opacity:.7;">
+                <?= htmlspecialchars($alert_weather) ?>
+            </span>
+        </div>
+        <p style="margin: 0; font-size: 15px; font-weight: 600; color: <?= $cfg['color'] ?>;">
+            <?= htmlspecialchars($alert_reason) ?>
+        </p>
+    </div>
+</div>
+
+<style>
+@keyframes slideDown {
+    0%   { opacity: 0; transform: translateY(-12px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+</style>
+<?php endif; ?>
+
 <!-- Weather Stats Grid -->
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 32px;">
     <div class="card shadow-md bg-white animate-up" style="border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px; animation-delay: 0.1s;">

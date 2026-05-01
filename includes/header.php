@@ -51,14 +51,14 @@ function crop_img_path($crop_name, $db_image = null) {
         'pechay'        => 'pechay.png',
         'squash'        => 'squash.png',
         'bell pepper'   => 'bell_pepper.png',
-        'carrot'        => 'carrot.png',
+        'carrots'        => 'carrot.png',
         'cassava'       => 'cassava.png',
         'garlic'        => 'garlic.png',
         'potato'        => 'potato.png',
-        'sugarcane'     => 'sugarcane.png',
         'coffee'        => 'coffee.png',
         'cacao'         => 'cacao.jpg',
         'yellow corn'   => 'corn_yellow.png',
+        'sugar cane'     => 'sugarcane.png',
     ];
     if (isset($map[$key])) {
         return $rel_base . 'assets/images/' . $map[$key];

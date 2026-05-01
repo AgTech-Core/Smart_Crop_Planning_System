@@ -4,13 +4,86 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Helper function for crop image path
-function crop_img_path($crop_name, $custom_image = null) {
-    if (!empty($custom_image)) {
-        return '../assets/images/crops/' . htmlspecialchars($custom_image);
+// Helper function for crop image path — case-insensitive, multi-extension
+function crop_img_path($crop_name, $db_image = null) {
+    $is_in_subfolder = (
+        strpos($_SERVER['PHP_SELF'], '/farmer/') !== false ||
+        strpos($_SERVER['PHP_SELF'], '/admin/')  !== false ||
+        strpos($_SERVER['PHP_SELF'], '/api/')    !== false
+    );
+    $rel_base  = $is_in_subfolder ? '../' : '';
+    $img_dir   = __DIR__ . '/../assets/images/';
+    $extensions = ['png', 'jpg', 'jpeg', 'webp'];
+
+    // 1. DB image column — try exact name first, then case-insensitive scan
+    if (!empty($db_image)) {
+        if (file_exists($img_dir . $db_image)) {
+            return $rel_base . 'assets/images/' . $db_image;
+        }
+        // Case-insensitive fallback: scan directory for matching filename
+        $lower_db = strtolower($db_image);
+        foreach (scandir($img_dir) as $file) {
+            if (strtolower($file) === $lower_db) {
+                return $rel_base . 'assets/images/' . $file;
+            }
+        }
     }
-    $slug = strtolower(str_replace(' ', '_', $crop_name));
-    return '../assets/images/crops/' . $slug . '.jpg';
+
+    // 2. Curated name map — matches actual filenames in assets/images/
+    $key = strtolower(trim($crop_name));
+    $map = [
+        'rice'          => 'rice.png',
+        'corn'          => 'corn.png',
+        'yellow corn'   => 'corn.png',
+        'white corn'    => 'white_corn.jpg',
+        'mung bean'     => 'mung_bean.png',
+        'mungbean'      => 'mung_bean.png',
+        'sweet potato'  => 'sweet_potato.png',
+        'sweetpotato'   => 'sweet_potato.png',
+        'bitter gourd'  => 'bitter_gourd.jpg',
+        'bittergourd'   => 'bitter_gourd.jpg',
+        'ampalaya'      => 'bitter_gourd.jpg',
+        'cabbage'       => 'cabbage.jpg',
+        'peanut'        => 'peanut.jpg',
+        'tomato'        => 'tomato.png',
+        'eggplant'      => 'eggplant.png',
+        'onion'         => 'onion.jpg',
+        'lettuce'       => 'lettuce.jpg',
+        'pechay'        => 'pechay.jpg',
+        'squash'        => 'squash.jpg',
+        'bell pepper'   => 'bell_pepper.jpg',
+        'carrot'        => 'carrot.jpg',
+        'cassava'       => 'cassava.jpg',
+        'garlic'        => 'garlic.jpg',
+        'potato'        => 'potato.jpg',
+        'sugarcane'     => 'sugarcane.jpg',
+        'coffee'        => 'coffee.jpg',
+        'cacao'         => 'cacao.jpg',
+    ];
+    if (isset($map[$key])) {
+        return $rel_base . 'assets/images/' . $map[$key];
+    }
+
+    // 3. Auto-generate slug and try all extensions (case-insensitive disk scan)
+    $slug = strtolower(str_replace([' ', '(', ')'], ['_', '', ''], $key));
+    foreach ($extensions as $ext) {
+        // Exact slug match
+        if (file_exists($img_dir . $slug . '.' . $ext)) {
+            return $rel_base . 'assets/images/' . $slug . '.' . $ext;
+        }
+    }
+    // Scan directory for any file whose lowercase name matches slug.*
+    foreach (scandir($img_dir) as $file) {
+        $file_lower = strtolower($file);
+        foreach ($extensions as $ext) {
+            if ($file_lower === $slug . '.' . $ext) {
+                return $rel_base . 'assets/images/' . $file;
+            }
+        }
+    }
+
+    // 4. No match found
+    return '';
 }
 
 // ── Determine who is logged in based on DB schema keys ──
@@ -23,7 +96,7 @@ if ($is_admin) {
     $panel_type = 'admin';
 } elseif ($is_farmer) {
     // Matches 'user_name' column in 'users' table
-    $username = $_SESSION['name'] ?? $_SESSION['user_name'] ?? 'Farmer';
+    $username = $_SESSION['user_name'] ?? 'Farmer';
     $panel_type = 'farmer';
 } else {
     $username = '';
@@ -46,50 +119,7 @@ $rel_base = $is_in_subfolder ? '../' : '';
 $body_class = ($panel_type !== '') ? $panel_type . '-panel' : '';
 $page_title_display = isset($page_title) ? $page_title : 'Dashboard';
 
-// Global helper for crop images using the 'image' column from 'crops' table
-if (!function_exists('crop_img_path')) {
-    function crop_img_path($crop_name, $db_image = null)
-    {
-        $is_in_subfolder = (strpos($_SERVER['PHP_SELF'], '/farmer/') !== false || strpos($_SERVER['PHP_SELF'], '/admin/') !== false);
-        $rel_base = $is_in_subfolder ? '../' : '';
-
-        // 1. Priority: If 'image' column from DB exists
-        if (!empty($db_image)) {
-            return $rel_base . 'assets/images/' . $db_image;
-        }
-
-        // 2. Fallback: Check manual name mapping
-        $key = strtolower(trim($crop_name));
-        $map = [
-            'rice (irrigated)' => 'rice.png',
-            'corn (yellow)' => 'corn_yellow.png',
-            'yellow corn' => 'corn_yellow.png',
-            'peanut' => '1777301125_peanut.jpg',
-            'bitter gourd' => '1777298645_bitter_gourd.jpg',
-            'ampalaya' => '1777298645_bitter_gourd.jpg',
-            'lettuce' => '1777366845_lettuce.jpg',
-            'pechay' => '1777369024_pechay.jpg',
-            'squash' => '1777368991_squash.jpg',
-            'bell pepper' => 'bellpaper.jpg'
-        ];
-
-        if (isset($map[$key])) {
-            return $rel_base . 'assets/images/' . $map[$key];
-        }
-
-        // 3. Fallback: Check for generic name match on disk
-        $clean_name = str_replace([' ', '(', ')'], ['_', '', ''], $key);
-        $extensions = ['png', 'jpg', 'jpeg', 'webp'];
-        foreach ($extensions as $ext) {
-            $filename = $clean_name . '.' . $ext;
-            if (file_exists(__DIR__ . '/../assets/images/' . $filename)) {
-                return $rel_base . 'assets/images/' . $filename;
-            }
-        }
-
-        return $rel_base . 'assets/images/sprout_placeholder.png';
-    }
-}
+// crop_img_path is already defined above — single authoritative definition
 ?>
 <!DOCTYPE html>
 <html lang="en">

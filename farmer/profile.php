@@ -25,25 +25,23 @@ if ($stmt) {
 
 // 2. Define Options (Based on your SQL ENUMs and standard types)
 // Fetch actual soil types that appear in crop_soil_requirements
-$soil_options = [];
-$soil_res = $conn->query("SELECT DISTINCT soil_type FROM crop_soil_requirements ORDER BY soil_type");
-if ($soil_res) {
-    while ($row = $soil_res->fetch_assoc()) {
-        $soil_options[] = $row['soil_type'];
-    }
-}
-// Fallback if none found
-if (empty($soil_options)) $soil_options = ['clay', 'sandy', 'loam', 'silt', 'mixed'];
+// Hardcoded soil and water options
+$soil_options = [
+    'clay'   => 'Clay',
+    'loamy'  => 'Loamy',
+    'sandy'  => 'Sandy',
+    'silty'  => 'Silt',
+    'peaty'  => 'Peat',
+    'chalky' => 'Chalk'
+];
 
-// Fetch actual water sources that appear in crop_water_requirements
-$water_options = [];
-$water_res = $conn->query("SELECT DISTINCT water_source FROM crop_water_requirements ORDER BY water_source");
-if ($water_res) {
-    while ($row = $water_res->fetch_assoc()) {
-        $water_options[] = $row['water_source'];
-    }
-}
-if (empty($water_options)) $water_options = ['rain', 'irrigation', 'both'];
+$water_options = [
+    'rainfall'   => 'Rainfall',
+    'irrigation' => 'Irrigation',
+    'well'       => 'Well',
+    'river'      => 'River',
+    'drip'       => 'Drip'
+];
 $budget_options   = ["low" => "Low", "medium" => "Medium", "high" => "High"];
 $priority_options = ["maximize_profit" => "Maximize Profit", "minimize_risk" => "Minimize Risk", "both" => "Both"];
 
@@ -147,23 +145,23 @@ require_once '../includes/header.php';
             <div class="field">
                 <label>Soil Type</label>
                 <select name="soil_type_id">
-                    <option value="">Select...</option>
-                    <?php foreach ($soil_options as $opt): ?>
-                        <option value="<?= $opt ?>" <?= ($profile['soil_type'] ?? '') === $opt ? 'selected' : '' ?>>
-                            <?= ucfirst(htmlspecialchars($opt)) ?>
-                        </option>
-                    <?php endforeach; ?>
+                    <option value="" disabled>Select...</option>
+                    <?php foreach ($soil_options as $val => $label): ?>
+    <option value="<?= $val ?>" <?= ($profile['soil_type'] ?? '') === $val ? 'selected' : '' ?>>
+        <?= htmlspecialchars($label) ?>
+    </option>
+<?php endforeach; ?>
                 </select>
             </div>
             <div class="field">
                 <label>Water Source</label>
                 <select name="water_source_id">
-                    <option value="">Select...</option>
-                    <?php foreach ($water_options as $opt): ?>
-                        <option value="<?= $opt ?>" <?= ($profile['water_source'] ?? '') === $opt ? 'selected' : '' ?>>
-                            <?= ucfirst(htmlspecialchars($opt)) ?>
-                        </option>
-                    <?php endforeach; ?>
+                    <option value="" disabled>Select...</option>
+                    <<?php foreach ($water_options as $val => $label): ?>
+    <option value="<?= $val ?>" <?= ($profile['water_source'] ?? '') === $val ? 'selected' : '' ?>>
+        <?= htmlspecialchars($label) ?>
+    </option>
+<?php endforeach; ?>
                 </select>
             </div>
         </div>

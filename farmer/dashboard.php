@@ -54,11 +54,11 @@ if (isset($data) && is_array($data) && isset($data['daily']) && isset($data['dai
 // If still empty (offline / API error), we leave as empty array; will show fallback message in HTML
 
 // Recommendations Logic
+// weathercode always has a value (fallback = 0 = Clear sky), so we only gate on profile.
 $rec_data = null;
 if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])) {
-    if (isset($data['current']['weathercode'])) {
-        $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $data['current']['weathercode']);
-    }
+    $weathercode_now = (int)($data['current']['weathercode'] ?? 0);
+    $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $weathercode_now, $conn);
 }
 
 require_once '../includes/header.php';

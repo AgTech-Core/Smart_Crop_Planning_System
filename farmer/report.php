@@ -40,9 +40,9 @@ $current_user_location = $profile['location'] ?? '';
 include '../api/get_weather.php'; // Defines $data, $weathercode, etc.
 
 $rec_data = null;
-// Updated logic to pass the string values (loamy, irrigation, etc.)
 if ($profile && !empty($profile['soil_type']) && !empty($profile['water_source'])) {
-    $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $weathercode ?? 0);
+    $weathercode_now = (int)($data['current']['weathercode'] ?? 0);
+    $rec_data = get_recommendation($profile['soil_type'], $profile['water_source'], $weathercode_now, $conn);
 }
 
 // 3. Prepare Alternatives (Top 3)

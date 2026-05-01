@@ -27,8 +27,11 @@ function getAlertLevel($weathercode) {
     return 'normal';
 }
 
-function get_recommendation($user_soil, $user_water, $weathercode) {
-    global $conn;
+function get_recommendation($user_soil, $user_water, $weathercode, $conn) {
+
+    // Normalize to lowercase so 'Loam', 'loamy', 'LOAM' all match
+    $user_soil  = strtolower(trim($user_soil));
+    $user_water = strtolower(trim($user_water));
 
     $season       = getSeason();
     $weather_desc = getWeatherCondition($weathercode);
@@ -70,8 +73,8 @@ function get_recommendation($user_soil, $user_water, $weathercode) {
             LEFT JOIN crop_soil_requirements csr ON c.crop_id = csr.crop_id
             LEFT JOIN crop_water_requirements cwr ON c.crop_id = cwr.crop_id
             WHERE cpm.month_at = ?
-            AND (csr.soil_type IS NULL OR csr.soil_type = ?)
-            AND (cwr.water_source IS NULL OR cwr.water_source = ?)
+            AND (csr.soil_type IS NULL OR LOWER(csr.soil_type) = ?)
+            AND (cwr.water_source IS NULL OR LOWER(cwr.water_source) = ?)
             AND c.rain_tolerant = 1
             ORDER BY cpm.month_type ASC, c.crop_name ASC
         ";
@@ -130,8 +133,8 @@ function get_recommendation($user_soil, $user_water, $weathercode) {
         LEFT JOIN crop_soil_requirements csr ON c.crop_id = csr.crop_id
         LEFT JOIN crop_water_requirements cwr ON c.crop_id = cwr.crop_id
         WHERE cpm.month_at = ?
-        AND (csr.soil_type IS NULL OR csr.soil_type = ?)
-        AND (cwr.water_source IS NULL OR cwr.water_source = ?)
+        AND (csr.soil_type IS NULL OR LOWER(csr.soil_type) = ?)
+        AND (cwr.water_source IS NULL OR LOWER(cwr.water_source) = ?)
         ORDER BY cpm.month_type ASC, c.crop_name ASC
     ";
     $stmt = $conn->prepare($query);

@@ -4,8 +4,8 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once "../includes/db_connect.php";
-require_once "../includes/recommendation_logic.php";
+require_once __DIR__ . "/../includes/db_connect.php";
+require_once __DIR__ . "/../includes/recommendation_logic.php";
 
 if (!isset($_SESSION['user_id'])) {
     exit('Unauthorized');
@@ -49,15 +49,15 @@ if (!$profile || empty($profile['soil_type']) || empty($profile['water_source'])
     $data = null;
     $current_user_location = $profile['location'] ?? '';
 
-    if (file_exists("../api/get_weather.php")) {
-        include_once "../api/get_weather.php";
+    if (file_exists(__DIR__ . "/get_weather.php")) {
+        include_once __DIR__ . "/get_weather.php";
         if (isset($data) && isset($data['current'])) {
             $weathercode = $data['current']['weathercode'] ?? 0;
         }
     }
 
     // 5. Get recommendation
-    $rec = get_recommendation($soil, $water, $weathercode);
+    $rec = get_recommendation($soil, $water, $weathercode, $conn);
 
     // Ensure weather description is included
     if (empty($rec['weather']) && function_exists('getWeatherCondition')) {

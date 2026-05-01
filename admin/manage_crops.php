@@ -10,10 +10,106 @@ if (!isset($_SESSION['admin_id'])) {
     exit;
 }
 
+// ─────────────────────────────────────────────
+// Handle POST redirect BEFORE any HTML output
+// (PRG pattern — must run before header.php)
+// ─────────────────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['action'])
+    && $_POST['action'] === 'edit') {
+
+    require_once '../includes/db_connect.php'; // already included, safe to repeat
+    $edit_id        = intval($_POST['crop_id']);
+    $name           = trim($_POST['crop_name']);
+    $season         = trim($_POST['season']);
+    $description    = trim($_POST['description'] ?? '');
+    $planting_notes = trim($_POST['planting_notes'] ?? '');
+    $temp_min       = $_POST['ideal_temp_min'] !== '' ? floatval($_POST['ideal_temp_min']) : null;
+    $temp_max       = $_POST['ideal_temp_max'] !== '' ? floatval($_POST['ideal_temp_max']) : null;
+    $price_per_kg   = $_POST['price_per_kg']   !== '' ? floatval($_POST['price_per_kg'])   : null;
+
+    if ($edit_id && $name && $season) {
+        mysqli_begin_transaction($conn);
+        try {
+            $image_name = $_POST['existing_image'] ?? null;
+            if (isset($_FILES['crop_image']) && $_FILES['crop_image']['error'] === UPLOAD_ERR_OK) {
+                $ext        = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
+                $image_name = time() . '_' . str_replace(' ', '_', strtolower($name)) . '.' . $ext;
+                move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
+            }
+
+            $rain_tolerant = isset($_POST['rain_tolerant']) ? 1 : 0;
+
+            $stmt = mysqli_prepare($conn,
+                "UPDATE crops
+                 SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=?,
+                     image=?, rain_tolerant=?, price_per_kg=?, planting_notes=?
+                 WHERE crop_id=?"
+            );
+            mysqli_stmt_bind_param($stmt, 'sssddsiisi', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant, $price_per_kg, $planting_notes, $edit_id);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
+
+            // Replace soil requirements
+            mysqli_query($conn, "DELETE FROM crop_soil_requirements WHERE crop_id = $edit_id");
+            if (!empty($_POST['soil_reqs'])) {
+                foreach ($_POST['soil_reqs'] as $soil_val) {
+                    $soil_val = trim($soil_val);
+                    if ($soil_val === '') continue;
+                    $js = mysqli_prepare($conn, "INSERT IGNORE INTO crop_soil_requirements (crop_id, soil_type) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($js, 'is', $edit_id, $soil_val);
+                    mysqli_stmt_execute($js);
+                    mysqli_stmt_close($js);
+                }
+            }
+
+            // Replace water requirements
+            mysqli_query($conn, "DELETE FROM crop_water_requirements WHERE crop_id = $edit_id");
+            if (!empty($_POST['water_reqs'])) {
+                foreach ($_POST['water_reqs'] as $water_val) {
+                    $water_val = trim($water_val);
+                    if ($water_val === '') continue;
+                    $jw = mysqli_prepare($conn, "INSERT IGNORE INTO crop_water_requirements (crop_id, water_source) VALUES (?, ?)");
+                    mysqli_stmt_bind_param($jw, 'is', $edit_id, $water_val);
+                    mysqli_stmt_execute($jw);
+                    mysqli_stmt_close($jw);
+                }
+            }
+
+            mysqli_commit($conn);
+
+            // PRG: redirect BEFORE any HTML is output
+            $_SESSION['flash_success'] = "Crop '$name' updated successfully.";
+            header('Location: manage_crops.php');
+            exit;
+
+        } catch (Exception $e) {
+            mysqli_rollback($conn);
+            $_SESSION['flash_error'] = "Failed to update crop.";
+            header('Location: manage_crops.php');
+            exit;
+        }
+    } else {
+        $_SESSION['flash_error'] = 'Crop name and season are required.';
+        header('Location: ' . $_SERVER['HTTP_REFERER'] ?? 'manage_crops.php');
+        exit;
+    }
+}
+
 require_once '../includes/header.php';
 
 $success = '';
 $error   = '';
+
+// Read flash messages from session
+if (!empty($_SESSION['flash_success'])) {
+    $success = $_SESSION['flash_success'];
+    unset($_SESSION['flash_success']);
+}
+if (!empty($_SESSION['flash_error'])) {
+    $error = $_SESSION['flash_error'];
+    unset($_SESSION['flash_error']);
+}
 
 // ─────────────────────────────────────────────
 // Known soil types and water sources
@@ -193,77 +289,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// ─────────────────────────────────────────────
-// HANDLE: Edit Crop
-// ─────────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit') {
-    $edit_id       = intval($_POST['crop_id']);
-    $name          = trim($_POST['crop_name']);
-    $season        = trim($_POST['season']);
-    $description   = trim($_POST['description'] ?? '');
-    $planting_notes= trim($_POST['planting_notes'] ?? '');
-    $temp_min      = $_POST['ideal_temp_min'] !== '' ? floatval($_POST['ideal_temp_min']) : null;
-    $temp_max      = $_POST['ideal_temp_max'] !== '' ? floatval($_POST['ideal_temp_max']) : null;
-    $price_per_kg  = $_POST['price_per_kg'] !== '' ? floatval($_POST['price_per_kg']) : null;
 
-    if ($edit_id && $name && $season) {
-        mysqli_begin_transaction($conn);
-        try {
-            $image_name = $_POST['existing_image'] ?? null;
-            if (isset($_FILES['crop_image']) && $_FILES['crop_image']['error'] === UPLOAD_ERR_OK) {
-                $ext        = pathinfo($_FILES['crop_image']['name'], PATHINFO_EXTENSION);
-                $image_name = time() . '_' . str_replace(' ', '_', strtolower($name)) . '.' . $ext;
-                move_uploaded_file($_FILES['crop_image']['tmp_name'], '../assets/images/' . $image_name);
-            }
-
-            $rain_tolerant = isset($_POST['rain_tolerant']) ? 1 : 0;
-
-            $stmt = mysqli_prepare($conn,
-                "UPDATE crops
-                 SET crop_name=?, season=?, description=?, ideal_temp_min=?, ideal_temp_max=?,
-                     image=?, rain_tolerant=?, price_per_kg=?, planting_notes=?
-                 WHERE crop_id=?"
-            );
-            mysqli_stmt_bind_param($stmt, 'sssddsiisi', $name, $season, $description, $temp_min, $temp_max, $image_name, $rain_tolerant, $price_per_kg, $planting_notes, $edit_id);
-            mysqli_stmt_execute($stmt);
-            mysqli_stmt_close($stmt);
-
-            // Replace soil requirements
-            mysqli_query($conn, "DELETE FROM crop_soil_requirements WHERE crop_id = $edit_id");
-            if (!empty($_POST['soil_reqs'])) {
-                foreach ($_POST['soil_reqs'] as $soil_val) {
-                    $soil_val = trim($soil_val);
-                    if ($soil_val === '') continue;
-                    $js = mysqli_prepare($conn, "INSERT IGNORE INTO crop_soil_requirements (crop_id, soil_type) VALUES (?, ?)");
-                    mysqli_stmt_bind_param($js, 'is', $edit_id, $soil_val);
-                    mysqli_stmt_execute($js);
-                    mysqli_stmt_close($js);
-                }
-            }
-
-            // Replace water requirements
-            mysqli_query($conn, "DELETE FROM crop_water_requirements WHERE crop_id = $edit_id");
-            if (!empty($_POST['water_reqs'])) {
-                foreach ($_POST['water_reqs'] as $water_val) {
-                    $water_val = trim($water_val);
-                    if ($water_val === '') continue;
-                    $jw = mysqli_prepare($conn, "INSERT IGNORE INTO crop_water_requirements (crop_id, water_source) VALUES (?, ?)");
-                    mysqli_stmt_bind_param($jw, 'is', $edit_id, $water_val);
-                    mysqli_stmt_execute($jw);
-                    mysqli_stmt_close($jw);
-                }
-            }
-
-            mysqli_commit($conn);
-            $success = "Crop updated successfully.";
-        } catch (Exception $e) {
-            mysqli_rollback($conn);
-            $error = "Failed to update crop.";
-        }
-    } else {
-        $error = 'Crop name and season are required.';
-    }
-}
 
 // ─────────────────────────────────────────────
 // HANDLE: Delete Crop
@@ -540,7 +566,7 @@ while ($row = mysqli_fetch_assoc($crops_res)) $crops[] = $row;
                     <form method="POST" action="" style="display:inline" onsubmit="return confirm('Delete this crop?')">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="crop_id" value="<?= $c['crop_id'] ?>">
-                        <button type="submit" style="padding: 6px 12px; background: #fff; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                        <button type="submit" style="padding: 6px 12px; background: #d32f2f !important; border: 1.5px solid #d32f2f !important; color: #fff !important; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
                             Delete
                         </button>
                     </form>

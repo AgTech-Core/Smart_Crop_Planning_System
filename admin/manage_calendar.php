@@ -411,7 +411,7 @@ function format_months($csv, $list) {
                     <form method="POST" action="" style="display:inline" onsubmit="return confirm('Remove all planting months for this crop?')">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="crop_id" value="<?= $entry['crop_id'] ?>">
-                        <button type="submit" style="padding: 6px 12px; background: #fff; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                        <button type="submit" style="padding: 6px 12px; background: #d32f2f !important; border: 1.5px solid #d32f2f !important; color: #fff !important; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
                             Delete
                         </button>
                     </form>

@@ -59,6 +59,7 @@ function crop_img_path($crop_name, $db_image = null) {
         'sugarcane'     => 'sugarcane.jpg',
         'coffee'        => 'coffee.jpg',
         'cacao'         => 'cacao.jpg',
+        'yellow corn'   => 'yellow_corn.jpg',
     ];
     if (isset($map[$key])) {
         return $rel_base . 'assets/images/' . $map[$key];
@@ -95,8 +96,7 @@ if ($is_admin) {
     $username = $_SESSION['admin_name'] ?? 'Admin';
     $panel_type = 'admin';
 } elseif ($is_farmer) {
-    // Matches 'user_name' column in 'users' table
-    $username = $_SESSION['user_name'] ?? 'Farmer';
+    $username = $_SESSION['name'] ?? $_SESSION['user_name'] ?? 'Farmer';
     $panel_type = 'farmer';
 } else {
     $username = '';

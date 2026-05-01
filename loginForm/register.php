@@ -79,7 +79,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         .register-left-photo {
             position: absolute;
             inset: 0;
-            background: #2a4a2a; /* swap for your image */
+            background: url("../assets/images/signup.png");
             background-size: cover;
             background-position: center;
             z-index: 0;

@@ -9,12 +9,6 @@ $features = [
   ["icon" => "brain",     "title" => "Smart Insights",       "desc" => "Data-driven farming decisions at your fingertips."],
 ];
 
-$feedbacks = [
-  ["name" => "Maria Santos",   "role" => "Rice Farmer",      "text" => "SmartCrop helped me double my yield by recommending the right crop rotation schedule!", "rating" => 5],
-  ["name" => "Juan Dela Cruz", "role" => "Vegetable Farmer", "text" => "The market price tracker saved me from selling my harvest too cheap. Highly recommended!", "rating" => 5],
-  ["name" => "Ana Reyes",      "role" => "Corn Farmer",      "text" => "Easy to use even for someone like me who isn't tech-savvy. The planting calendar is a lifesaver.", "rating" => 4],
-];
-
 $contacts = [
   ["icon" => "facebook",  "label" => "Facebook",         "href" => "https://facebook.com/agtech"],
   ["icon" => "instagram", "label" => "Instagram",        "href" => "https://instagram.com/agtech"],
@@ -141,29 +135,21 @@ function icon(string $name, string $cls = ''): string {
   </div>
 </section>
 
-<!-- ── TESTIMONIALS ───────────────────────────────────────────────── -->
+<!-- ── COMMUNITY / FEEDBACK ───────────────────────────────────────── -->
 <section id="feedback" class="section-feedback reveal">
   <div class="section-inner">
-    <h2 class="section-title">What Farmers Say</h2>
-    <div class="feedback-grid">
-      <?php foreach ($feedbacks as $f): ?>
-      <div class="feedback-card">
-        <div class="stars">
-          <?php for ($i = 0; $i < $f['rating']; $i++): ?>
-            <?= icon('star', 'star-icon') ?>
-          <?php endfor; ?>
-          <?php for ($i = $f['rating']; $i < 5; $i++): ?>
-            <?= icon('star', 'star-icon star-empty') ?>
-          <?php endfor; ?>
-        </div>
-        <p class="feedback-text">"<?= htmlspecialchars($f['text']) ?>"</p>
-        <div class="feedback-divider"></div>
-        <div class="feedback-author">
-          <span class="author-name"><?= htmlspecialchars($f['name']) ?></span>
-          <span class="author-role"><?= htmlspecialchars($f['role']) ?></span>
-        </div>
-      </div>
-      <?php endforeach; ?>
+    <h2 class="section-title">Join Our Community</h2>
+    <div style="text-align: center; max-width: 600px; margin: 0 auto; padding: 48px; background: rgba(255,255,255,0.9); border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 10px 30px rgba(0,0,0,0.05);">
+      <div style="font-size: 48px; margin-bottom: 16px;">🌱</div>
+      <h3 style="font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--primary-color); margin-bottom: 16px; line-height: 1.3;">
+        Be the first farmer to witness the thriving of your farm.
+      </h3>
+      <p style="color: var(--text-muted); font-size: 16px; line-height: 1.6; margin-bottom: 32px;">
+        SmartCrop is built for pioneers. Sign up now to access intelligent crop recommendations, market insights, and optimize your harvest.
+      </p>
+      <a href="loginForm/register.php" style="display: inline-block; padding: 14px 36px; background: #5db85a; color: #fff; font-weight: 700; border-radius: 8px; text-decoration: none; transition: 0.3s; font-size: 16px; box-shadow: 0 4px 12px rgba(93,184,90,0.3);">
+        Start Growing Smarter
+      </a>
     </div>
   </div>
 </section>

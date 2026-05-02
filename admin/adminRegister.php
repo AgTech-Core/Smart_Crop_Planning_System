@@ -91,10 +91,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .login-left-photo {
             position: absolute;
             inset: 0;
-            background: #1e3a1e;
+            background: #1e3a1e url('../assets/images/farm.png');
             background-size: cover;
             background-position: center;
             z-index: 0;
+            transition: transform 10s linear;
+        }
+
+        .admin-login-page:hover .login-left-photo {
+            transform: scale(1.1);
         }
 
         .login-left-bg {
@@ -374,7 +379,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- LEFT: Hero panel -->
     <div class="login-left">
-        <div class="login-left-photo"></div>
+        <div class="login-left-photo" style="background-image: url('../assets/images/farm.png'); background-size: cover; background-position: center;"></div>
         <div class="login-left-bg"></div>
 
         <div class="login-logo-box">

@@ -135,8 +135,8 @@ require_once '../includes/header.php';
         <h2 class="section-title">Farm Details</h2>
         <div class="grid-2">
             <div class="field">
-                <label>Location (Province/Municipality)</label>
-                <input type="text" name="location" value="<?= htmlspecialchars($profile['location'] ?? '') ?>" placeholder="e.g. Batangas">
+                <label>Location (Barangay/Municipality/City)</label>
+                <input type="text" name="location" value="<?= htmlspecialchars($profile['location'] ?? '') ?>" placeholder="e.g. Lantapan or Malaybalay">
             </div>
             <div class="field">
                 <label>Land Area (hectares)</label>

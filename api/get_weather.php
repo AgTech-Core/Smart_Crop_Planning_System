@@ -12,6 +12,12 @@ $region = "Malaybalay, Bukidnon";
 // If location is provided by the page that includes this file
 if (isset($current_user_location) && !empty($current_user_location)) {
     $search_query = trim($current_user_location);
+    
+    // Automatically append Bukidnon for accuracy since the system is localized
+    if (stripos($search_query, 'bukidnon') === false) {
+        $search_query .= ", Bukidnon";
+    }
+    
     $ctx = stream_context_create(['http' => ['timeout' => 3]]);
     $search_url = "https://geocoding-api.open-meteo.com/v1/search?name=" . urlencode($search_query) . "&count=1&format=json";
     $json = @file_get_contents($search_url, false, $ctx);

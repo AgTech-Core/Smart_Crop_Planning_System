@@ -17,6 +17,27 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $error = validate_login_input($login_input);
 
+    // Verify reCAPTCHA
+    if (!$error) {
+        $is_localhost = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1', '::1']);
+        $recaptcha_secret = $is_localhost 
+            ? '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe'  // Test Secret
+            : '6LcLVNUsAAAAAM88AAzfmG9NcEriWRMGMWVtszNP'; // Live Secret
+            
+        $recaptcha_response = $_POST['g-recaptcha-response'] ?? '';
+        
+        if (empty($recaptcha_response)) {
+            $error = "Please complete the CAPTCHA.";
+        } else {
+            // Send request to Google for verification
+            $verify_response = file_get_contents('https://www.google.com/recaptcha/api/siteverify?secret=' . $recaptcha_secret . '&response=' . $recaptcha_response);
+            $response_data = json_decode($verify_response);
+            if (!$response_data->success) {
+                $error = "CAPTCHA verification failed. Please try again.";
+            }
+        }
+    }
+
     if (!$error) {
         // Only query the users table (farmers only — admins have a separate table)
         $stmt = $conn->prepare("SELECT * FROM users WHERE email=? OR user_name=?");
@@ -41,6 +62,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
 }
+
+// Determine which site key to use for the HTML widget
+$is_localhost = in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1', '::1']);
+$recaptcha_site_key = $is_localhost 
+    ? '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'  // Test Site Key
+    : '6LcLVNUsAAAAAE6dwl074ZlVCgMtuiI9kW2m56AL'; // Live Site Key
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -50,6 +77,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <title>Login — SmartCrop</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
+    <!-- Google reCAPTCHA -->
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     <style>
         /* ── Login Page Shell ─────────────────────────────────── */
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -376,6 +405,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="login-form-group checkbox-group">
                     <input type="checkbox" id="remember" name="remember">
                     <label for="remember">Remember me</label>
+                </div>
+
+                <div class="login-form-group" style="display: flex; justify-content: center; margin-bottom: 24px;">
+                    <!-- Google reCAPTCHA widget (Dynamic for Localhost/Live) -->
+                    <div class="g-recaptcha" data-sitekey="<?= htmlspecialchars($recaptcha_site_key) ?>"></div>
                 </div>
 
                 <button type="submit" class="light-btn">Log In</button>

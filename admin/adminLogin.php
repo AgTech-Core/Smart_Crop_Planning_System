@@ -19,8 +19,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($login_input === '' || $password === '') {
         $error = 'Please fill in all fields.';
     } else {
-        // Query the admins table (separate from users)
-        $stmt = $conn->prepare("SELECT * FROM admins WHERE email = ? OR admin_name = ? LIMIT 1");
+        // Verify reCAPTCHA
+        $is_localhost = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1', '::1']);
+        $recaptcha_secret = $is_localhost 
+            ? '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe'  // Test Secret
+            : '6LcLVNUsAAAAAM88AAzfmG9NcEriWRMGMWVtszNP'; // Live Secret
+            
+        $recaptcha_response = $_POST['g-recaptcha-response'] ?? '';
+        
+        if (empty($recaptcha_response)) {
+            $error = "Please complete the CAPTCHA.";
+        } else {
+            $verify_response = file_get_contents('https://www.google.com/recaptcha/api/siteverify?secret=' . $recaptcha_secret . '&response=' . $recaptcha_response);
+            $response_data = json_decode($verify_response);
+            if (!$response_data->success) {
+                $error = "CAPTCHA verification failed. Please try again.";
+            }
+        }
+
+        if (!$error) {
+            // Query the admins table (separate from users)
+            $stmt = $conn->prepare("SELECT * FROM admins WHERE email = ? OR admin_name = ? LIMIT 1");
         $stmt->bind_param('ss', $login_input, $login_input);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -40,8 +59,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'No admin account found with those credentials.';
         }
         $stmt->close();
+        } // close if (!$error)
     }
 }
+
+// Determine which site key to use for the HTML widget
+$is_localhost = in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1', '::1']);
+$recaptcha_site_key = $is_localhost 
+    ? '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'  // Test Site Key
+    : '6LcLVNUsAAAAAE6dwl074ZlVCgMtuiI9kW2m56AL'; // Live Site Key
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -51,6 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Admin Login — SmartCrop</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
+    <!-- Google reCAPTCHA -->
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -352,6 +380,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="password">Password</label>
                     <input type="password" id="password" name="password"
                            class="light-input" placeholder="Enter password" required>
+                </div>
+
+                <div class="login-form-group" style="display: flex; justify-content: center; margin-bottom: 24px;">
+                    <!-- Google reCAPTCHA widget (Dynamic for Localhost/Live) -->
+                    <div class="g-recaptcha" data-sitekey="<?= htmlspecialchars($recaptcha_site_key) ?>"></div>
                 </div>
 
                 <button type="submit" class="light-btn">Sign In as Admin</button>

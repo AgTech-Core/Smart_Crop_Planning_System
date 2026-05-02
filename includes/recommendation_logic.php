@@ -72,7 +72,7 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
     // WARNING
     if ($alert_level === 'warning') {
         $query = "
-            SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image
+            SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image, c.planting_notes
             FROM crops c
             JOIN crop_planting_months cpm ON c.crop_id = cpm.crop_id
             LEFT JOIN crop_soil_requirements csr ON c.crop_id = csr.crop_id
@@ -101,7 +101,8 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
                 'id'    => $row['crop_id'],
                 'name'  => $row['crop_name'],
                 'desc'  => $row['description'],
-                'image' => $row['image']
+                'image' => $row['image'],
+                'notes' => $row['planting_notes']
             ];
         }
         $stmt->close();
@@ -112,6 +113,7 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
                 "top_id"       => $recommended[0]['id'],
                 "top_desc"     => $recommended[0]['desc'],
                 "top_image"    => $recommended[0]['image'],
+                "top_notes"    => $recommended[0]['notes'],
                 "alternatives" => $recommended,
                 "season"       => $season,
                 "weather"      => $weather_desc,
@@ -132,7 +134,7 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
 
     // NORMAL
     $query = "
-        SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image
+        SELECT DISTINCT c.crop_id, c.crop_name, c.description, c.image, c.planting_notes
         FROM crops c
         JOIN crop_planting_months cpm ON c.crop_id = cpm.crop_id
         LEFT JOIN crop_soil_requirements csr ON c.crop_id = csr.crop_id
@@ -160,7 +162,8 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
             'id'    => $row['crop_id'],
             'name'  => $row['crop_name'],
             'desc'  => $row['description'],
-            'image' => $row['image']
+            'image' => $row['image'],
+            'notes' => $row['planting_notes']
         ];
     }
     $stmt->close();
@@ -171,6 +174,7 @@ function get_recommendation($user_soil, $user_water, $weathercode, $conn, $daily
             "top_id"       => $recommended[0]['id'],
             "top_desc"     => $recommended[0]['desc'],
             "top_image"    => $recommended[0]['image'],
+            "top_notes"    => $recommended[0]['notes'],
             "alternatives" => $recommended,
             "season"       => $season,
             "weather"      => $weather_desc,

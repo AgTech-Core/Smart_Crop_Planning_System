@@ -35,9 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $skippedCount   = 0;
             $notFoundCrops  = [];
 
-            // Build crop name → id map
+            // Build crop name → id map (Trimmed and Lowercase for robust matching)
             $cropMap = [];
-            $c_res   = mysqli_query($conn, "SELECT crop_id, LOWER(crop_name) as cname FROM crops");
+            $c_res   = mysqli_query($conn, "SELECT crop_id, TRIM(LOWER(crop_name)) as cname FROM crops");
             while ($c_row = mysqli_fetch_assoc($c_res)) $cropMap[$c_row['cname']] = $c_row['crop_id'];
 
             // Crops that already have planting months
@@ -53,8 +53,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
                 foreach ($result['data'] as $row) {
                     $cropName   = trim(strtolower($row[0] ?? ''));
-                    $startMonth = isset($row[1]) ? intval($row[1]) : 0;
-                    $endMonth   = isset($row[2]) ? intval($row[2]) : 0;
+                    $startMonth = intval($row[1] ?? 0);
+                    $endMonth   = intval($row[2] ?? 0);
+                    if (!$endMonth) $endMonth = $startMonth; // Default to single month if end is empty
+
                     $monthType  = in_array(trim(strtolower($row[3] ?? '')), ['best', 'possible'])
                                   ? strtolower(trim($row[3])) : 'best';
 
@@ -69,13 +71,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                             continue;
                         }
 
-                        $start = min($startMonth, $endMonth);
-                        $end   = max($startMonth, $endMonth);
-                        for ($m = $start; $m <= $end; $m++) {
-                            mysqli_stmt_bind_param($stmt, 'iis', $cId, $m, $monthType);
-                            mysqli_stmt_execute($stmt);
+                        // Only trigger year-wrap if both months are valid and start > end
+                        if ($startMonth > 0 && $endMonth > 0 && $startMonth > $endMonth) {
+                            // Year-wrap range e.g. Nov(11) to Feb(2)
+                            for ($m = $startMonth; $m <= 12; $m++) {
+                                mysqli_stmt_bind_param($stmt, 'iis', $cId, $m, $monthType);
+                                mysqli_stmt_execute($stmt);
+                            }
+                            for ($m = 1; $m <= $endMonth; $m++) {
+                                mysqli_stmt_bind_param($stmt, 'iis', $cId, $m, $monthType);
+                                mysqli_stmt_execute($stmt);
+                            }
+                        } else if ($startMonth > 0 && $endMonth > 0) {
+                            // Normal range e.g. Mar(3) to Aug(8)
+                            for ($m = $startMonth; $m <= $endMonth; $m++) {
+                                mysqli_stmt_bind_param($stmt, 'iis', $cId, $m, $monthType);
+                                mysqli_stmt_execute($stmt);
+                            }
                         }
-                        $existingCropIds[] = $cId; // prevent duplicates in same file
+                        // Allow multiple rows for the same crop in the same Excel file
+                        // $existingCropIds[] = $cId; 
                         $importedCount++;
                     }
                 }

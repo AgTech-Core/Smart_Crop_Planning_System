@@ -157,7 +157,7 @@ require_once '../includes/header.php';
                 <label>Water Source</label>
                 <select name="water_source_id">
                     <option value="" disabled>Select...</option>
-                    <<?php foreach ($water_options as $val => $label): ?>
+                    <?php foreach ($water_options as $val => $label): ?>
     <option value="<?= $val ?>" <?= ($profile['water_source'] ?? '') === $val ? 'selected' : '' ?>>
         <?= htmlspecialchars($label) ?>
     </option>

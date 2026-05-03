@@ -29,6 +29,7 @@ $calendar_query = "SELECT
                     c.crop_id, 
                     c.crop_name, 
                     c.planting_notes as notes,
+                    c.description,
                     (SELECT GROUP_CONCAT(month_at) FROM crop_planting_months WHERE crop_id = c.crop_id AND month_type = 'best') as best_months,
                     (SELECT GROUP_CONCAT(month_at) FROM crop_planting_months WHERE crop_id = c.crop_id AND month_type = 'possible') as possible_months
                    FROM crops c
@@ -41,6 +42,7 @@ if ($calendar_result && $calendar_result->num_rows > 0) {
         $crops[] = [
             'crop' => $row['crop_name'],
             'notes' => $row['notes'],
+            'description' => $row['description'],
             'best' => $row['best_months'] ? array_map('intval', explode(',', $row['best_months'])) : [],
             'possible' => $row['possible_months'] ? array_map('intval', explode(',', $row['possible_months'])) : []
         ];
@@ -125,7 +127,7 @@ require_once '../includes/header.php';
                 <div class="card-body" style="padding-top: 8px;">
                     <h2 style="font-size: 24px; color: var(--primary-color); margin-bottom: 8px;"><?= htmlspecialchars($top_pick['crop']) ?></h2>
                     <p style="color: var(--text-muted); font-size: 15px; line-height: 1.6;">
-                        <strong>Why plant now?</strong> <?= !empty($top_pick['notes']) ? htmlspecialchars($top_pick['notes']) : "This crop is currently in its optimal planting window." ?>
+                        <strong>Why plant now?</strong> <?= !empty($top_pick['description']) ? htmlspecialchars($top_pick['description']) : (!empty($top_pick['notes']) ? htmlspecialchars($top_pick['notes']) : "This crop is currently in its optimal planting window.") ?>
                     </p>
                 </div>
             </div>

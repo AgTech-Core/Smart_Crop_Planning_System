@@ -82,8 +82,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (welcomeHeader && welcomeHeader.innerText.includes('Mabuhay')) {
         const hour = new Date().getHours();
         let greeting = 'Magandang Umaga,';
-        if (hour >= 12 && hour < 18) greeting = 'Magandang Hapon,';
-        if (hour >= 18) greeting = 'Magandang Gabi,';
+        
+        if (hour >= 12 && hour < 18) {
+            greeting = 'Magandang Hapon,';
+        } else if (hour >= 18 || hour < 5) {
+            greeting = 'Magandang Gabi,';
+        }
 
         const originalText = welcomeHeader.innerText;
         const namePart = originalText.split(',')[1] || '';

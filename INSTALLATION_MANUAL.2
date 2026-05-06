@@ -1,0 +1,431 @@
+# INSTALLATION MANUAL
+
+**Smart Crop Planning System**
+**IPT1 Final Project**
+
+---
+
+## 1. Introduction
+
+The **Smart Crop Planning System** (SmartCrop) is a web-based agricultural tool that helps Filipino farmers make smarter planting decisions. It recommends crops based on the farmer's soil type, water source, current weather, and planting season. It also provides market prices, a planting calendar, and printable farm reports.
+
+**Version:** 1.0
+**Target Audience:** This guide is intended for system administrators, instructors, or anyone who needs to install and set up the system on a local computer for evaluation, testing, or deployment.
+
+The system is built using **PHP**, **MySQL**, and **Apache**, bundled together through the XAMPP development environment. No advanced server administration knowledge is required — this guide will walk you through every step from a fresh machine to a fully running system.
+
+---
+
+## 2. Prerequisites
+
+Before starting the installation, make sure your computer meets the following requirements.
+
+### 2.1 System Requirements
+
+| Component       | Minimum Requirement                     |
+|-----------------|-----------------------------------------|
+| Operating System| Windows 10 or Windows 11               |
+| Processor       | Intel Core i3 or equivalent (or higher) |
+| Memory (RAM)    | 4 GB minimum (8 GB recommended)         |
+| Disk Space      | At least 500 MB of free space           |
+| Display         | 1366 × 768 resolution or higher         |
+| Internet        | Required (for weather data, reCAPTCHA, and font loading) |
+
+### 2.2 Software Dependencies
+
+The following software must be installed. Download links are provided.
+
+| Software     | Version     | Purpose                                             | Download Link                                 |
+|--------------|-------------|------------------------------------------------------|-----------------------------------------------|
+| **XAMPP**    | 8.2 or later| Provides the web server (Apache), database (MySQL), and PHP runtime | [apachefriends.org](https://www.apachefriends.org/download.html) |
+| **Composer** | 2.x         | Installs the PHP libraries the system depends on (PHPMailer and PhpSpreadsheet) | [getcomposer.org](https://getcomposer.org/download/) |
+| **Web Browser** | Latest   | Used to access the system (Chrome, Firefox, or Edge) | Already installed on most computers           |
+
+### 2.3 PHP Libraries (Installed Automatically via Composer)
+
+| Library                        | Version | What It Does                            |
+|--------------------------------|---------|-----------------------------------------|
+| `phpmailer/phpmailer`          | 7.x     | Sends password-reset emails via Gmail   |
+| `phpoffice/phpspreadsheet`     | 5.7     | Reads Excel files for bulk crop import  |
+
+> You do **not** need to download these manually. Composer will install them for you in **Step 4** of the installation.
+
+---
+
+## 3. Preparation
+
+Complete these tasks before beginning the installation.
+
+### 3.1 Download the Required Software
+
+- [ ] Download **XAMPP** (PHP 8.2 version) from the link above.
+- [ ] Download **Composer** from the link above.
+- [ ] Obtain the **Smart Crop Planning System** project folder (provided by the developers or downloaded from the repository).
+
+### 3.2 Verify the Project Folder
+
+Open the project folder and confirm it contains the following key files and folders:
+
+```
+Smart_Crop_Planning_System/
+├── admin/              ← Admin portal pages
+├── api/                ← Weather and recommendation endpoints
+├── assets/             ← CSS, JavaScript, and images
+├── database/
+│   └── smartcrop_db.sql   ← Database file (you will import this)
+├── farmer/             ← Farmer portal pages
+├── includes/           ← Shared PHP components
+├── loginForm/          ← Login and registration pages
+├── vendor/             ← PHP libraries (may or may not be present)
+├── composer.json       ← Dependency list
+├── config.php          ← Application settings
+└── index.php           ← Landing page
+```
+
+> If the `vendor/` folder is missing, don't worry — you will generate it in Step 4.
+
+### 3.3 Close Conflicting Programs
+
+Before starting, close any programs that might use the same network ports as XAMPP:
+
+- **Skype** or **Microsoft Teams** (may use port 80)
+- **Other MySQL servers** (may use port 3306)
+- **IIS (Internet Information Services)** if enabled on Windows
+
+---
+
+## 4. Installation Steps
+
+Follow each step in order. A **✅ Checkpoint** is provided at the end of each step so you can confirm it was completed successfully.
+
+---
+
+### Step 1: Install XAMPP
+
+1. Run the XAMPP installer you downloaded.
+2. Follow the on-screen prompts. Accept the default settings.
+3. When asked for the installation directory, keep the default: `C:\xampp`.
+4. Complete the installation.
+5. Open the **XAMPP Control Panel** (search for "XAMPP" in the Start menu if it doesn't open automatically).
+6. Click **"Start"** next to **Apache**.
+7. Click **"Start"** next to **MySQL**.
+8. Both services should turn **green**, indicating they are running.
+
+> **✅ Checkpoint:** Open your browser and go to `http://localhost`. You should see the XAMPP welcome/dashboard page. If you see this page, Apache is running correctly.
+
+---
+
+### Step 2: Install Composer
+
+1. Run the Composer installer you downloaded.
+2. When the installer asks for the PHP path, it should auto-detect: `C:\xampp\php\php.exe`. If not, browse to this file manually.
+3. Complete the installation with default settings.
+
+> **✅ Checkpoint:** Open **Command Prompt** and type `composer --version`. You should see a version number (e.g., `Composer version 2.x.x`). If you see this, Composer is installed correctly.
+
+---
+
+### Step 3: Deploy the Project Files
+
+1. Copy the entire `Smart_Crop_Planning_System` folder.
+2. Paste it into the XAMPP web root directory:
+
+```
+C:\xampp\htdocs\
+```
+
+3. The final path should be:
+
+```
+C:\xampp\htdocs\Smart_Crop_Planning_System\
+```
+
+> **✅ Checkpoint:** Open your browser and go to `http://localhost/Smart_Crop_Planning_System/`. You should see the SmartCrop landing page with the heading **"Grow Smarter with SmartCrop"**. (The system won't be fully functional yet — that's expected at this point.)
+
+---
+
+### Step 4: Install PHP Libraries (Composer Install)
+
+1. Open **Command Prompt** or **PowerShell**.
+2. Type the following command to navigate to the project folder:
+
+```
+cd C:\xampp\htdocs\Smart_Crop_Planning_System
+```
+
+3. Run the following command:
+
+```
+composer install
+```
+
+4. Wait for the process to finish. Composer will download the required libraries and create (or update) the `vendor/` folder.
+
+> **✅ Checkpoint:** Check that the file `C:\xampp\htdocs\Smart_Crop_Planning_System\vendor\autoload.php` exists. If this file is present, the libraries were installed successfully.
+
+> **Note:** If the `vendor/` folder was already included in the project files, this step will simply verify that everything is up to date.
+
+---
+
+### Step 5: Create the Database
+
+1. Open your browser and go to:
+
+```
+http://localhost/phpmyadmin
+```
+
+2. Click the **"Databases"** tab at the top of the page.
+3. In the **"Create database"** text field, type:
+
+```
+smartcrop_db
+```
+
+4. From the collation dropdown, select: **`utf8mb4_general_ci`**.
+5. Click the **"Create"** button.
+
+> **✅ Checkpoint:** The database `smartcrop_db` should now appear in the left sidebar of phpMyAdmin.
+
+---
+
+### Step 6: Import the Database Tables
+
+1. In phpMyAdmin, click on **`smartcrop_db`** in the left sidebar to select it.
+2. Click the **"Import"** tab.
+3. Click **"Choose File"** (or "Browse") and navigate to:
+
+```
+C:\xampp\htdocs\Smart_Crop_Planning_System\database\smartcrop_db.sql
+```
+
+4. Leave all other settings at their defaults.
+5. Click **"Go"** at the bottom of the page.
+6. Wait for the import to complete.
+
+> **✅ Checkpoint:** After importing, you should see **9 tables** listed under the `smartcrop_db` database in the left sidebar:
+>
+> `admins`, `crops`, `crop_history`, `crop_planting_months`, `crop_soil_requirements`, `crop_water_requirements`, `soil_types`, `users`, `water_sources`
+>
+> The `soil_types` table should contain 6 rows (clay, sandy, loamy, silty, peaty, chalky) and the `water_sources` table should contain 6 rows (irrigation, rainfed, well, river, reservoir, canal).
+
+---
+
+### Step 7: Verify PHP Extensions
+
+The system requires several PHP extensions to function properly. Most are enabled by default in XAMPP.
+
+1. Open your browser and go to:
+
+```
+http://localhost/Smart_Crop_Planning_System/info.php
+```
+
+2. This will display a PHP information page.
+3. Use **Ctrl+F** (Find) to search for and confirm the following extensions are present:
+
+| Extension  | How to Verify                                   |
+|------------|--------------------------------------------------|
+| `mysqli`   | Search for "mysqli" — should show a section      |
+| `gd`       | Search for "gd" — should show GD Support: enabled |
+| `mbstring` | Search for "mbstring" — should show enabled      |
+| `zip`      | Search for "zip" — should show Zip: enabled      |
+| `openssl`  | Search for "openssl" — should show enabled       |
+
+> **✅ Checkpoint:** All five extensions should appear on the page. If any is missing, open `C:\xampp\php\php.ini` in a text editor, find the line with the missing extension (e.g., `;extension=gd`), remove the semicolon (`;`) at the beginning, save the file, and **restart Apache** from the XAMPP Control Panel.
+
+---
+
+## 5. Configuration
+
+After all files are in place and the database is imported, configure the system settings.
+
+### 5.1 Database Connection
+
+Open the file:
+
+```
+C:\xampp\htdocs\Smart_Crop_Planning_System\config.php
+```
+
+Verify the database settings match your setup:
+
+```php
+define('DB_HOST', 'localhost');       // Keep as-is for XAMPP
+define('DB_NAME', 'smartcrop_db');    // Must match the database you created
+define('DB_USER', 'root');           // Default XAMPP user
+define('DB_PASS', '');               // Default XAMPP has no password
+```
+
+> For a standard XAMPP installation, **no changes are needed** — the defaults will work immediately.
+
+### 5.2 Email Configuration (Optional)
+
+The password-reset feature sends a 6-digit code to the user's email. This requires a Gmail account with an App Password.
+
+```php
+define('SMTP_HOST', 'smtp.gmail.com');
+define('SMTP_USER', 'your_email@gmail.com');       // ← Replace with your Gmail
+define('SMTP_PASS', 'your_app_password_here');      // ← Replace with App Password
+define('SMTP_PORT', 587);
+define('SMTP_FROM', 'your_email@gmail.com');        // ← Replace with your Gmail
+define('SMTP_FROM_NAME', 'Smart Crop Planning System');
+```
+
+**How to generate a Gmail App Password:**
+
+1. Go to [https://myaccount.google.com/security](https://myaccount.google.com/security).
+2. Enable **2-Step Verification** (if not already enabled).
+3. Go to [https://myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+4. Create a new App Password for "Mail".
+5. Copy the 16-character password and paste it into `SMTP_PASS` (remove the spaces).
+
+> **Note:** If you skip this step, the password-reset feature will not work. All other features of the system will function normally.
+
+### 5.3 Create an Admin Account
+
+1. Open your browser and go to:
+
+```
+http://localhost/Smart_Crop_Planning_System/admin/adminRegister.php
+```
+
+2. Fill in the form:
+   - **Admin Name** — Choose a username (3–30 characters, letters/numbers/underscores).
+   - **Email** — Enter a valid email address.
+   - **Password** — At least 8 characters, with at least one letter and one number.
+3. Click **"Register"**.
+4. You will be redirected to the Admin Login page.
+
+### 5.4 Populate Crop Data
+
+After logging in as Admin:
+
+1. Go to **Manage Crops** from the sidebar.
+2. Add crops using the form — provide the crop name, season (wet/dry/both), soil types, water sources, temperature range, rain tolerance, price per kg, and planting notes.
+3. Alternatively, use the **Excel Import** button to upload crop data in bulk from an `.xlsx` file.
+4. Go to **Manage Calendar** from the sidebar and assign **planting months** (best or possible) for each crop.
+5. Go to **Manage Prices** to set current market prices.
+
+> **Important:** The recommendation engine will not produce results until crops have been added with their soil types, water sources, and planting months.
+
+### 5.5 Register a Farmer Account
+
+1. Go to:
+
+```
+http://localhost/Smart_Crop_Planning_System/loginForm/register.php
+```
+
+2. Fill in a username, email, and password, then complete the reCAPTCHA.
+3. After logging in, click the **user avatar** in the top-right corner to open the **Farmer Profile** modal.
+4. Fill in your farm details: **location**, **soil type**, **water source**, land area, budget range, and farming experience.
+
+> **Important:** The system requires at least a **soil type** and **water source** in the farmer's profile before it can generate crop recommendations.
+
+---
+
+## 6. Verification
+
+After completing all previous steps, run through the following checks to confirm the system is fully functional.
+
+### Test 1: Landing Page
+
+- **Action:** Open `http://localhost/Smart_Crop_Planning_System/`
+- **Expected Result:** The SmartCrop landing page loads with the hero section, features, about section, community section, and footer.
+
+### Test 2: Farmer Login and Dashboard
+
+- **Action:** Log in as a farmer at `http://localhost/Smart_Crop_Planning_System/loginForm/login.php`
+- **Expected Result:** You are redirected to the Farmer Dashboard, which displays current weather data (temperature, humidity, wind speed) and a crop recommendation.
+
+### Test 3: Crop Recommendations
+
+- **Action:** Click **"Recommendations"** in the farmer sidebar.
+- **Expected Result:** A list of recommended crops appears based on the farmer's soil type, water source, and current weather conditions. If the profile is incomplete, a message prompts the user to complete it.
+
+### Test 4: Planting Calendar
+
+- **Action:** Click **"Planting Calendar"** in the farmer sidebar.
+- **Expected Result:** A 12-month calendar grid shows which months are best (highlighted in green) and possible (highlighted in yellow/lighter shade) for planting each crop.
+
+### Test 5: Admin Dashboard
+
+- **Action:** Log in as admin at `http://localhost/Smart_Crop_Planning_System/admin/adminLogin.php`
+- **Expected Result:** The Admin Dashboard loads with summary statistics (total crops, total farmers, etc.) and the sidebar navigation is visible.
+
+### Test 6: Weather API
+
+- **Action:** On the Farmer Dashboard, check the weather widget.
+- **Expected Result:** Real-time temperature, humidity, and a 5-day forecast are displayed. If the internet is disconnected, the widget shows dashes (`--`) instead of crashing.
+
+### Test 7: Report Generation
+
+- **Action:** Click **"Report"** in the farmer sidebar, then click the print/download button.
+- **Expected Result:** A printable farm report is generated showing the farmer's profile, recommendations, and market prices.
+
+> **✅ If all seven tests pass, the system is fully installed and operational.**
+
+---
+
+## 7. Troubleshooting
+
+Below are common issues you may encounter during or after installation, along with their solutions.
+
+| # | Problem                               | Possible Cause                       | Solution                                                                                           |
+|---|---------------------------------------|--------------------------------------|----------------------------------------------------------------------------------------------------|
+| 1 | Apache will not start                 | Port 80 is already in use by another program (Skype, IIS, etc.) | Close the conflicting program, or change Apache's port: open `C:\xampp\apache\conf\httpd.conf`, change `Listen 80` to `Listen 8080`, and restart Apache. |
+| 2 | MySQL will not start                  | Port 3306 is in use, or data files are corrupted | Stop other MySQL services. If corrupted, delete the files `C:\xampp\mysql\data\aria_log*` and restart MySQL. |
+| 3 | Blank white page (no content)         | PHP error or missing vendor folder   | Run `composer install` in the project folder. Also verify `config.php` has the correct database credentials. |
+| 4 | "Class not found" error               | Composer dependencies not installed  | Open Command Prompt, navigate to the project folder, and run `composer install`.                   |
+| 5 | No crop recommendations displayed     | No crops in database, or farmer profile is incomplete | Log in as Admin and add crops via Manage Crops. Ensure planting months are set. Ensure the farmer's profile has a soil type and water source. |
+| 6 | reCAPTCHA widget not appearing        | No internet connection               | Connect to the internet. Google reCAPTCHA requires an active connection to load.                   |
+| 7 | Password reset email not received     | Invalid SMTP credentials             | Ensure you are using a Gmail **App Password** (not your regular password). Enable 2-Step Verification on your Google account first. Check that the `openssl` PHP extension is enabled. |
+| 8 | phpMyAdmin shows "Access denied"      | Wrong MySQL credentials              | Ensure `DB_USER` is `root` and `DB_PASS` is empty (`''`) in `config.php` for default XAMPP.        |
+| 9 | Images not loading for crops          | Incorrect file names or missing files | Ensure crop image files exist in `assets/images/` and that the file names match the crop names (e.g., `rice.png`, `corn_yellow.png`). |
+
+---
+
+## 8. Uninstallation
+
+To completely remove the Smart Crop Planning System from your computer, follow these steps:
+
+### 8.1 Remove the Project Files
+
+1. Navigate to:
+
+```
+C:\xampp\htdocs\
+```
+
+2. Delete the entire `Smart_Crop_Planning_System` folder.
+
+### 8.2 Drop the Database
+
+1. Open `http://localhost/phpmyadmin`.
+2. Click on the **`smartcrop_db`** database in the left sidebar.
+3. Click the **"Operations"** tab.
+4. Scroll down to the **"Remove database"** section.
+5. Click **"Drop the database (DROP)"**.
+6. Confirm the action when prompted.
+
+### 8.3 Uninstall XAMPP (Optional)
+
+If you no longer need XAMPP on your machine:
+
+1. Open the **XAMPP Control Panel** and stop all running services (Apache, MySQL).
+2. Close the XAMPP Control Panel.
+3. Go to **Settings → Apps → Installed Apps** (Windows 11) or **Control Panel → Programs → Uninstall a Program** (Windows 10).
+4. Find **XAMPP** in the list and click **"Uninstall"**.
+5. Follow the prompts to complete the removal.
+
+### 8.4 Uninstall Composer (Optional)
+
+1. Go to **Settings → Apps → Installed Apps**.
+2. Find **Composer** in the list and click **"Uninstall"**.
+
+> After completing all steps above, the Smart Crop Planning System and all its components will be fully removed from your computer.
+
+---
+
+*— End of Installation Manual —*
